@@ -84,6 +84,13 @@ namespace ModConfigs
             "number 07|Voices & phone|Security|Keypad voice 7",
             "number 08|Voices & phone|Security|Keypad voice 8",
             "number 09|Voices & phone|Security|Keypad voice 9",
+            "Hi|Voices & phone|Everyone|Hi",
+            "Hello|Voices & phone|Everyone|Hello",
+            "HaHaHa|Voices & phone|Everyone|Ha ha ha",
+            "Robot Voice|Voices & phone|Everyone|Robot voice",
+            "Fire In the Hole|Voices & phone|Everyone|Fire in the hole",
+            "El Chip Ad|Voices & phone|Everyone|El Chip ad",
+            "El Chip Ad Fadeout|Voices & phone|Everyone|El Chip ad (fade-out)",
             // ---- Jumpscares & screams: the loud, sudden ones ----
             "jumpscare scream|Jumpscares & screams|Everyone|Jumpscare scream",
             "gf jumpscare scream|Jumpscares & screams|Everyone|Golden Freddy jumpscare",
@@ -122,6 +129,8 @@ namespace ModConfigs
             "janitor enter 2|Animatronics|Janitor|Something enters 2",
             "janitor enter 3|Animatronics|Janitor|Something enters 3",
             "janitor enter 4|Animatronics|Janitor|Something enters 4",
+            "Freddles|Animatronics|Everyone|Freddles",
+            "frebby|Animatronics|Everyone|Frebby",
             // ---- Alarms & warnings: something needs your attention ----
             "keypad alarm|Alarms & warnings|Security|Keypad alarm",
             "power generator warning|Alarms & warnings|PartsAndService|Generator warning",
@@ -151,6 +160,7 @@ namespace ModConfigs
             "lure result|Doors, mask & tools|Janitor|Audio lure",
             "radar ping|Doors, mask & tools|Janitor|Motion detector ping",
             "sabotage system|Doors, mask & tools|PurpleGuy|Sabotage",
+            "Switch|Doors, mask & tools|Everyone|Switch",
             // ---- Ambience: background noise that is always there ----
             "ambiance 1|Ambience|Everyone|Background ambience",
             "eerie ambiance 0|Ambience|Everyone|Eerie ambience 1",
@@ -162,6 +172,8 @@ namespace ModConfigs
             "fan|Ambience|Security|Office fan",
             "light hum|Ambience|Everyone|Door light hum",
             "deep breaths|Ambience|Janitor|Breathing in the mask",
+            "Steam Release|Ambience|Everyone|Steam release",
+            "Electricity Buzz|Ambience|Everyone|Electricity buzz",
             // ---- Lobby, menus & chat: clicks, messages and pop-ups ----
             "fnaf blip|Lobby, menus & chat|Everyone|Menu blip",
             "select 1|Lobby, menus & chat|Everyone|Select 1",
@@ -183,6 +195,11 @@ namespace ModConfigs
             "next level|Minigames & Wordle|Everyone|Next level",
             "next teir|Minigames & Wordle|Everyone|Next tier",
             "failed sfx|Minigames & Wordle|Everyone|Failed",
+            "Pizza|Minigames & Wordle|Everyone|Pizza",
+            "Chip|Minigames & Wordle|Everyone|Chip",
+            "Floor Drop|Minigames & Wordle|Everyone|Floor drop",
+            "Guy Death|Minigames & Wordle|Everyone|Guy death",
+            "Just Add Water|Minigames & Wordle|Everyone|Just add water",
         };
 
         // The groups in page order. Each one gets its own "whole group" slider on the page.
