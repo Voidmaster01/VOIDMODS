@@ -91,7 +91,6 @@ namespace ModConfigs
             "sister location scream 2|Jumpscares & screams|Everyone|Sister Location scream 2",
             "springlocked|Jumpscares & screams|Everyone|Springlocked",
             "window scare|Jumpscares & screams|Everyone|Window scare",
-            "Tyler1 Scream|Jumpscares & screams|Everyone|Kicked from the game (scream)",
             // ---- Animatronics: footsteps, laughs, knocks and bangs (the sounds you listen for) ----
             "walk0|Animatronics|Everyone|Footsteps 1",
             "walk1|Animatronics|Everyone|Footsteps 2",
@@ -163,18 +162,19 @@ namespace ModConfigs
             "fan|Ambience|Security|Office fan",
             "light hum|Ambience|Everyone|Door light hum",
             "deep breaths|Ambience|Janitor|Breathing in the mask",
-            // ---- Menus & chat: clicks, messages and pop-ups ----
-            "fnaf blip|Menus & chat|Everyone|Menu blip",
-            "select 1|Menus & chat|Everyone|Select 1",
-            "select 2|Menus & chat|Everyone|Select 2",
-            "button error|Menus & chat|Everyone|Button error",
-            "achievement unlock|Menus & chat|Everyone|Achievement unlocked",
-            "message received|Menus & chat|Everyone|Message received",
-            "new message|Menus & chat|Everyone|New chat message",
-            "ping|Menus & chat|Everyone|Ping",
-            "bell chime|Menus & chat|Everyone|Bell chime",
-            "manual|Menus & chat|Everyone|Manual open",
-            "page flip|Menus & chat|Everyone|Manual page flip",
+            // ---- Lobby, menus & chat: clicks, messages and pop-ups ----
+            "fnaf blip|Lobby, menus & chat|Everyone|Menu blip",
+            "select 1|Lobby, menus & chat|Everyone|Select 1",
+            "select 2|Lobby, menus & chat|Everyone|Select 2",
+            "button error|Lobby, menus & chat|Everyone|Button error",
+            "achievement unlock|Lobby, menus & chat|Everyone|Achievement unlocked",
+            "message received|Lobby, menus & chat|Everyone|Message received",
+            "new message|Lobby, menus & chat|Everyone|New chat message",
+            "ping|Lobby, menus & chat|Everyone|Ping",
+            "bell chime|Lobby, menus & chat|Everyone|Bell chime",
+            "Tyler1 Scream|Lobby, menus & chat|Everyone|Kicked from the game (scream)",
+            "manual|Lobby, menus & chat|Everyone|Manual open",
+            "page flip|Lobby, menus & chat|Everyone|Manual page flip",
             // ---- Minigames & Wordle ----
             "guess the wordle|Minigames & Wordle|Everyone|Wordle guess",
             "wordle win|Minigames & Wordle|Everyone|Wordle solved",
@@ -190,7 +190,7 @@ namespace ModConfigs
         internal static readonly string[] GroupIds =
         {
             "Music", "Voices & phone", "Jumpscares & screams", "Animatronics", "Alarms & warnings",
-            "Cameras & monitor", "Doors, mask & tools", "Ambience", "Menus & chat", "Minigames & Wordle", UnknownGroup
+            "Cameras & monitor", "Doors, mask & tools", "Ambience", "Lobby, menus & chat", "Minigames & Wordle", UnknownGroup
         };
 
         // The role tag shown after a sound's name. "Everyone" (all roles hear it) gets no tag: "" (empty text).
