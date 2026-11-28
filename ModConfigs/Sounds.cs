@@ -254,6 +254,8 @@ namespace ModConfigs
                         float pct;
                         if (key == "hide game music and sfx sliders")
                             hideGameSliders = line.Substring(eq + 1).Trim() != "false";
+                        else if (key == "log sounds as they play")
+                            SoundLog.SetEnabled(line.Substring(eq + 1).Trim() == "true");
                         else if (float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out pct))
                             volumes[key] = Mathf.Clamp(pct, 0f, 200f) / 100f;
                     }
@@ -273,6 +275,7 @@ namespace ModConfigs
                 var lines = new List<string>();
                 lines.Add("# ModConfigs sound volumes: sound name=percent (100 = as the game made it). Change them in MOD CONFIGS -> Sounds.");
                 lines.Add("hide game music and sfx sliders=" + (hideGameSliders ? "true" : "false"));
+                lines.Add("log sounds as they play=" + (SoundLog.Enabled ? "true" : "false"));
                 foreach (KeyValuePair<string, float> kv in volumes)
                     lines.Add(kv.Key + "=" + Math.Round(kv.Value * 100f).ToString(CultureInfo.InvariantCulture));
                 File.WriteAllLines(file, lines);
@@ -526,6 +529,10 @@ namespace ModConfigs
                 + "Changes apply right away, also to sounds that are playing. The game's Master and Voice Chat sliders (Settings) "
                 + "still work on top of these. RESET TO DEFAULTS puts every sound back to 100 %.", 18).color = UiKit.DimText;
             page.Toggle("Hide the game's Music and SFX sliders (Settings) and keep them at full", new Func<bool>(GetHide), new Action<bool>(SetHide));
+            // The sound log (SoundLog.cs): every sound that starts, with the time and the role you're on.
+            page.Toggle("Sound log: write every sound that plays to sound-log.txt (with the time and your role)", new Func<bool>(GetLog), new Action<bool>(SetLog));
+            if (SoundLog.Enabled)
+                page.Button("OPEN THE SOUND LOG FOLDER", new Action(OpenLogFolder));
             SoundPacks.BuildSection(page); // the "Sound packs" part: packs on/off and the pack tools
             if (clips.Count == 0)
                 page.Label("(The sound list appears once the game's sound manager has loaded; open this page again in a moment.)", 18).color = UiKit.DimText;
@@ -578,6 +585,22 @@ namespace ModConfigs
             hideGameSliders = v;
             saveAt = Time.unscaledTime + 0.1f;
             nextScan = 0f; // show / hide the game's sliders right away
+        }
+
+        private static bool GetLog() { return SoundLog.Enabled; }
+        private static void SetLog(bool v)
+        {
+            SoundLog.SetEnabled(v);
+            saveAt = Time.unscaledTime + 0.1f;
+            ConfigHub.Refresh(); // shows or hides the OPEN button
+        }
+
+        // Opens UserData\ModConfigs in Explorer through Unity (a file:/// link), without starting a program ourselves.
+        private static void OpenLogFolder()
+        {
+            SoundLog.Flush(); // so the file already holds everything up to now
+            try { Application.OpenURL(new Uri(Path.GetDirectoryName(SoundLog.FilePath) + Path.DirectorySeparatorChar).AbsoluteUri); }
+            catch (Exception e) { MelonLogger.Warning("[ModConfigs] Can't open the folder: " + e.Message); }
         }
 
         // RESET TO DEFAULTS: every sound back to 100 %.

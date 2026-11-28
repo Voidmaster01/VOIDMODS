@@ -32,6 +32,7 @@
 //   ModPanel.cs: a ready-made panel other mods can open (the Mod Menu's MODS panel)
 //   Sounds.cs: the built-in "Sounds" page, one volume slider for every sound in the game
 //   SoundPacks.cs: sound packs (folders of WAV files that replace game sounds), on the Sounds page
+//   SoundLog.cs: the sound log (every sound that plays, with the role you're on), a switch on the Sounds page
 
 using MelonLoader;
 
@@ -54,7 +55,9 @@ namespace ModConfigs
             KeyBinds.Load();
             ConfigHub.Register(KeyBinds.PageName, "built in", new System.Action<ConfigPage>(KeyBinds.BuildPage), true, KeyBinds.Category);
             ConfigHub.SetReset(KeyBinds.PageName, new System.Action(KeyBinds.ResetAll));
-            // Built-in page 2: Sounds, one volume slider per sound (Sounds.cs).
+            // Built-in page 2: Sounds, one volume slider per sound (Sounds.cs). The sound log (SoundLog.cs) needs
+            // Harmony to watch the game's sound code once it is switched on; Sounds.Load switches it on if saved so.
+            SoundLog.Init(HarmonyInstance);
             Sounds.Load();
             ConfigHub.Register(Sounds.PageName, "built in", new System.Action<ConfigPage>(Sounds.BuildPage), true);
             ConfigHub.SetReset(Sounds.PageName, new System.Action(Sounds.ResetAll));
@@ -74,12 +77,14 @@ namespace ModConfigs
             DangerZone.Tick(); // the DANGER ZONE button's countdown
             EscapeKey.Tick();  // Esc / Start: close a panel or put the monitor down instead of opening Settings
             Sounds.Tick();     // per-sound volumes: finds the game's sounds, rewrites changed ones, hides Music / SFX sliders
+            SoundLog.Tick();   // the sound log (only while it's switched on): notices sounds starting, writes the file
         }
 
         // When the game closes: save config-file changes that are still waiting, so nothing is lost.
         public override void OnApplicationQuit()
         {
             FileConfigs.Flush();
+            SoundLog.Flush();  // the last lines of the sound log
         }
     }
 }
