@@ -60,6 +60,7 @@ namespace ModConfigs
             "Last Breath|Music|Everyone|Last Breath",
             "Credits Theme|Music|Everyone|Credits theme",
             "GamingTypo Win Music|Music|Everyone|Win music",
+            "Gaming Typo Game Over|Music|Everyone|Game over music",
             "game win|Music|Everyone|Win jingle",
             "kids cheering|Music|Everyone|Kids cheering (6 AM)",
             "heavens choir|Music|Everyone|Heaven's choir",
