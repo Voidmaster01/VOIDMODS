@@ -485,17 +485,17 @@ namespace ModConfigs
             sb.AppendLine(" 5. To share it, zip the pack folder. Others unzip it into <game>\\UserData\\ModConfigs\\SoundPacks.");
             sb.AppendLine(" When two packs replace the same sound, the one lower in the list wins (packs are sorted by folder");
             sb.AppendLine(" name, so start the names with 1, 2, 3... to choose the order). Volume sliders work on pack sounds too.");
-            foreach (string section in Sounds.SectionIds)
+            // The sound list, in the same groups as the Sounds page (with the role after the name, like there).
+            foreach (string group in Sounds.GroupIds)
             {
                 bool header = false;
-                string group = null;
                 foreach (Sounds.Entry e in Sounds.entries.Values)
                 {
-                    if (e.Section != section)
+                    if (e.Group != group)
                         continue;
-                    if (!header) { sb.AppendLine(); sb.AppendLine("== " + Sounds.SectionTitle(section) + " =="); header = true; }
-                    if (e.Group != group) { group = e.Group; sb.AppendLine("  -- " + group + " --"); }
-                    sb.AppendLine("    " + (SafeName(e.Clip) + ".wav").PadRight(48) + e.Label);
+                    if (!header) { sb.AppendLine(); sb.AppendLine("== " + group + " =="); header = true; }
+                    string role = Sounds.RoleTitle(e.Role);
+                    sb.AppendLine("    " + (SafeName(e.Clip) + ".wav").PadRight(48) + e.Label + (role.Length > 0 ? " (" + role + ")" : ""));
                 }
             }
             File.WriteAllText(path, sb.ToString());

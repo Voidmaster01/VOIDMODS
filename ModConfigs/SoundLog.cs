@@ -288,7 +288,12 @@ namespace ModConfigs
             string place = "(not on the Sounds page)";
             Sounds.Entry e;
             if (sound != null && Sounds.entries.TryGetValue(sound, out e))
-                place = Sounds.SectionTitle(e.Section) + " > " + e.Group + " > " + e.Label;
+            {
+                place = e.Group + " > " + e.Label; // where it is on the Sounds page
+                string role = Sounds.RoleTitle(e.Role);
+                if (role.Length > 0)
+                    place += " (" + role + ")";
+            }
             Write(DateTime.Now.ToString("HH:mm:ss.fff") + " | " + Context() + " | " + sound + " | " + place + " | " + how);
         }
 

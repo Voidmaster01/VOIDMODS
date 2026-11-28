@@ -2,12 +2,16 @@
 // volume slider (Voidmaster01's request: the game's own Music / SFX sliders lump everything together).
 //
 // WHAT IT DOES
-//   - MOD CONFIGS -> Sounds lists every sound the game has, sorted by role (Everyone, Security, Parts & Service,
-//     Backstage, Janitor, Purple Guy) and then by plain groups (Music, Office & cameras, Animatronics...).
+//   - MOD CONFIGS -> Sounds lists every sound the game has, sorted into groups by KIND of sound (Music, Voices &
+//     phone, Jumpscares & screams, Animatronics, Alarms & warnings, Ambience...), not by role (Voidmaster01,
+//     2026-11-28: grouping by role made it hard to find things). The role a sound belongs to is a small tag after
+//     its name. Every group has a "Whole group" slider, and folds open to show one slider per sound. The two
+//     multiply (group 50 % x sound 80 % = 40 %), capped at 200 %.
 //     Each slider goes from 0 % (silent) to 200 % (twice as loud); 100 % is how the game made it.
 //   - It hides the game's own Music and SFX sliders on the Settings page and sets them to full, because the
 //     per-sound sliders replace them (Master and Voice Chat stay). A toggle on the page brings them back.
-//   - Saved in UserData\ModConfigs\sound-volumes.txt, one "sound name=percent" per line (only changed sounds).
+//   - Saved in UserData\ModConfigs\sound-volumes.txt, one "sound name=percent" per line (only changed sounds),
+//     and "group: Music=percent" for the group sliders.
 //   - The page also holds the "Sound packs" part (SoundPacks.cs): replace any sound with your own WAV file.
 //
 // HOW IT WORKS
@@ -43,154 +47,163 @@ namespace ModConfigs
         public const string PageName = "Sounds";
 
         // ================= the list of sounds: where each one goes on the page =================
-        // "sound file name|role section|group|name shown on the page". The sound file name is the AudioClip's name
-        // in the game. A sound that isn't in this list (a new one from a game update) still gets a slider: it shows
-        // under Everyone -> New / unknown with its file name, so nothing is ever missing from the page.
+        // "sound file name|group|role|name shown on the page". The sound file name is the AudioClip's name in the game.
+        // The groups are KINDS of sound (music, voices, jumpscares...), not roles: someone who wants quieter jumpscares
+        // wants that for every role. The role is only a small tag after the name ("Everyone" = no tag), so you can
+        // still see that "Mask up" is a Janitor sound. A sound that isn't in this list (a new one from a game update)
+        // still gets a slider: it shows under "New / unknown" with its file name, so nothing is ever missing.
         private static readonly string[] Table =
         {
-            // ---- Everyone: music ----
-            "GamingTypo Menu Music 2|Everyone|Music|Menu music",
-            "Watch your 6|Everyone|Music|Watch Your 6",
-            "Last Breath|Everyone|Music|Last Breath",
-            "Credits Theme|Everyone|Music|Credits theme",
-            "GamingTypo Win Music|Everyone|Music|Win music",
-            "game win|Everyone|Music|Win jingle",
-            "kids cheering|Everyone|Music|Kids cheering (6 AM)",
-            "heavens choir|Everyone|Music|Heaven's choir",
-            "King Nasir Theme Song|Everyone|Music|King Nasir theme",
-            "foxy song|Everyone|Music|Foxy's song",
-            // ---- Everyone: menus and alerts ----
-            "fnaf blip|Everyone|Menus & alerts|Menu blip",
-            "select 1|Everyone|Menus & alerts|Select 1",
-            "select 2|Everyone|Menus & alerts|Select 2",
-            "button error|Everyone|Menus & alerts|Button error",
-            "achievement unlock|Everyone|Menus & alerts|Achievement unlocked",
-            "message received|Everyone|Menus & alerts|Message received",
-            "new message|Everyone|Menus & alerts|New chat message",
-            "ping|Everyone|Menus & alerts|Ping",
-            "bell chime|Everyone|Menus & alerts|Bell chime",
-            "Tyler1 Scream|Everyone|Menus & alerts|Kicked from the game (scream)",
-            "manual|Everyone|Menus & alerts|Manual open",
-            "page flip|Everyone|Menus & alerts|Manual page flip",
-            // ---- Everyone: office and cameras ----
-            "camera flip|Everyone|Office & cameras|Monitor / laptop up and down",
-            "camera boot up|Everyone|Office & cameras|Cameras starting",
-            "camera blip|Everyone|Office & cameras|Camera switch",
-            "static audio|Everyone|Office & cameras|Camera static",
-            "camera disturbance|Everyone|Office & cameras|Camera disturbance",
-            "death static|Everyone|Office & cameras|Static after a death",
-            "door toggle|Everyone|Office & cameras|Door open / close",
-            "door knock|Everyone|Office & cameras|Door knock",
-            "light hum|Everyone|Office & cameras|Door light hum",
-            "power down|Everyone|Office & cameras|Power out",
-            "ambiance 1|Everyone|Office & cameras|Background ambience",
-            "eerie ambiance 0|Everyone|Office & cameras|Eerie ambience 1",
-            "eerie ambiance 1|Everyone|Office & cameras|Eerie ambience 2",
-            "eerie ambiance 2|Everyone|Office & cameras|Eerie ambience 3",
-            "eerie ambiance 3|Everyone|Office & cameras|Eerie ambience 4",
-            "eerie ambiance 4|Everyone|Office & cameras|Eerie ambience 5",
-            "eerie ambiance 5|Everyone|Office & cameras|Eerie ambience 6",
-            "window scare|Everyone|Office & cameras|Window scare",
-            "stomps|Everyone|Office & cameras|Stomps",
-            "moan|Everyone|Office & cameras|Moan",
-            // ---- Everyone: phone and calls ----
-            "calling|Everyone|Phone & calls|Calling (ringing)",
-            "call pick up|Everyone|Phone & calls|Call picked up",
-            "call failed|Everyone|Phone & calls|Call failed",
-            "radio static|Everyone|Phone & calls|Call static",
-            "radio beep|Everyone|Phone & calls|Call beep",
-            // ---- Everyone: animatronics ----
-            "jumpscare scream|Everyone|Animatronics|Jumpscare scream",
-            "gf jumpscare scream|Everyone|Animatronics|Golden Freddy jumpscare",
-            "Foxy Run1|Everyone|Animatronics|Foxy running",
-            "foxy taunt|Everyone|Animatronics|Foxy taunt",
-            "thunk|Everyone|Animatronics|Foxy hits the door",
-            "foxy normal thunk|Everyone|Animatronics|Foxy hits the door (normal)",
-            "foxy manic thunk|Everyone|Animatronics|Foxy hits the door (manic)",
-            "manic foxy|Everyone|Animatronics|Manic Foxy",
-            "walk0|Everyone|Animatronics|Footsteps 1",
-            "walk1|Everyone|Animatronics|Footsteps 2",
-            "walk2|Everyone|Animatronics|Footsteps 3",
-            "walk3|Everyone|Animatronics|Footsteps 4",
-            "walk4|Everyone|Animatronics|Footsteps 5",
-            "endo footsteps|Everyone|Animatronics|Endo footsteps",
-            "freddy laugh normal speed|Everyone|Animatronics|Freddy laugh",
-            "freddy laugh 1|Everyone|Animatronics|Freddy laugh 1",
-            "freddy laugh 2|Everyone|Animatronics|Freddy laugh 2",
-            "freddy laugh 3|Everyone|Animatronics|Freddy laugh 3",
-            "freddy approaching|Everyone|Animatronics|Freddy approaching",
-            "Freddy Music Box 2|Everyone|Animatronics|Freddy's music box",
-            "Freddy Music Box|Everyone|Animatronics|Freddy's Toreador march",
-            "freddy nose honk|Everyone|Animatronics|Freddy nose honk",
-            "wind up|Everyone|Animatronics|Wind-up",
-            "ferocious banging|Everyone|Animatronics|Ferocious banging",
-            "springlocked|Everyone|Animatronics|Springlocked",
-            "sister location scream|Everyone|Animatronics|Sister Location scream 1",
-            "sister location scream 2|Everyone|Animatronics|Sister Location scream 2",
-            // ---- Everyone: Wordle and minigames ----
-            "guess the wordle|Everyone|Wordle & minigames|Wordle guess",
-            "wordle win|Everyone|Wordle & minigames|Wordle solved",
-            "midnight motorist theme|Everyone|Wordle & minigames|Midnight Motorist music",
-            "mm hit|Everyone|Wordle & minigames|Midnight Motorist hit",
-            "gravity flip|Everyone|Wordle & minigames|Gravity flip",
-            "next level|Everyone|Wordle & minigames|Next level",
-            "next teir|Everyone|Wordle & minigames|Next tier",
-            "failed sfx|Everyone|Wordle & minigames|Failed",
-            // ---- Security ----
-            "ElevenLabs Hand Unit Security Office|Security|Phone|Phone call (Security)",
-            "keypad button press|Security|Keypad|Keypad button",
-            "number 01|Security|Keypad|Keypad voice 1",
-            "number 02|Security|Keypad|Keypad voice 2",
-            "number 03|Security|Keypad|Keypad voice 3",
-            "number 04|Security|Keypad|Keypad voice 4",
-            "number 05|Security|Keypad|Keypad voice 5",
-            "number 06|Security|Keypad|Keypad voice 6",
-            "number 07|Security|Keypad|Keypad voice 7",
-            "number 08|Security|Keypad|Keypad voice 8",
-            "number 09|Security|Keypad|Keypad voice 9",
-            "keypad alarm|Security|Keypad|Keypad alarm",
-            "fan|Security|Office|Office fan",
-            // ---- Parts & Service ----
-            "ElevenLabs Hand Unit Parts And Service|PartsAndService|Phone|Phone call (Parts & Service)",
-            "charging|PartsAndService|Generator|Generator charging",
-            "power generator warning|PartsAndService|Generator|Generator warning",
-            "generator shut down|PartsAndService|Generator|Generator shut down",
-            "warning alarm|PartsAndService|Generator|Warning alarm",
-            // ---- Backstage ----
-            "ElevenLabs Hand Unit Backstage|Backstage|Phone|Phone call (Backstage)",
-            "controlled shock|Backstage|Shock|Controlled shock",
-            "sizzle|Backstage|Shock|Shock sizzle",
-            // ---- Janitor ----
-            "ElevenLabs Hand Unit Janitor|Janitor|Phone|Phone call (Janitor)",
-            "mask up|Janitor|Mask|Mask up",
-            "mask down|Janitor|Mask|Mask down",
-            "mask open|Janitor|Mask|Mask open",
-            "mask shut|Janitor|Mask|Mask shut",
-            "deep breaths|Janitor|Mask|Breathing in the mask",
-            "GainingExposure|Janitor|Mask|Gaining exposure",
-            "janitor door open|Janitor|Doors|Janitor door open",
-            "janitor door close|Janitor|Doors|Janitor door close",
-            "janitor enter 1|Janitor|Doors|Something enters 1",
-            "janitor enter 2|Janitor|Doors|Something enters 2",
-            "janitor enter 3|Janitor|Doors|Something enters 3",
-            "janitor enter 4|Janitor|Doors|Something enters 4",
-            "lure result|Janitor|Lures & trackers|Audio lure",
-            "radar ping|Janitor|Lures & trackers|Motion detector ping",
-            // ---- Purple Guy ----
-            "sabotage system|PurpleGuy|Sabotage|Sabotage",
+            // ---- Music: songs, themes and jingles ----
+            "GamingTypo Menu Music 2|Music|Everyone|Menu music",
+            "Watch your 6|Music|Everyone|Watch Your 6",
+            "Last Breath|Music|Everyone|Last Breath",
+            "Credits Theme|Music|Everyone|Credits theme",
+            "GamingTypo Win Music|Music|Everyone|Win music",
+            "game win|Music|Everyone|Win jingle",
+            "kids cheering|Music|Everyone|Kids cheering (6 AM)",
+            "heavens choir|Music|Everyone|Heaven's choir",
+            "King Nasir Theme Song|Music|Everyone|King Nasir theme",
+            "foxy song|Music|Everyone|Foxy's song",
+            "Freddy Music Box 2|Music|Everyone|Freddy's music box",
+            "Freddy Music Box|Music|Everyone|Freddy's Toreador march",
+            "midnight motorist theme|Music|Everyone|Midnight Motorist music",
+            // ---- Voices & phone: anyone talking, calls and the keypad's spoken numbers ----
+            "ElevenLabs Hand Unit Security Office|Voices & phone|Security|Phone call (Security)",
+            "ElevenLabs Hand Unit Parts And Service|Voices & phone|PartsAndService|Phone call (Parts & Service)",
+            "ElevenLabs Hand Unit Backstage|Voices & phone|Backstage|Phone call (Backstage)",
+            "ElevenLabs Hand Unit Janitor|Voices & phone|Janitor|Phone call (Janitor)",
+            "calling|Voices & phone|Everyone|Calling (ringing)",
+            "call pick up|Voices & phone|Everyone|Call picked up",
+            "call failed|Voices & phone|Everyone|Call failed",
+            "radio static|Voices & phone|Everyone|Call static",
+            "radio beep|Voices & phone|Everyone|Call beep",
+            "number 01|Voices & phone|Security|Keypad voice 1",
+            "number 02|Voices & phone|Security|Keypad voice 2",
+            "number 03|Voices & phone|Security|Keypad voice 3",
+            "number 04|Voices & phone|Security|Keypad voice 4",
+            "number 05|Voices & phone|Security|Keypad voice 5",
+            "number 06|Voices & phone|Security|Keypad voice 6",
+            "number 07|Voices & phone|Security|Keypad voice 7",
+            "number 08|Voices & phone|Security|Keypad voice 8",
+            "number 09|Voices & phone|Security|Keypad voice 9",
+            // ---- Jumpscares & screams: the loud, sudden ones ----
+            "jumpscare scream|Jumpscares & screams|Everyone|Jumpscare scream",
+            "gf jumpscare scream|Jumpscares & screams|Everyone|Golden Freddy jumpscare",
+            "sister location scream|Jumpscares & screams|Everyone|Sister Location scream 1",
+            "sister location scream 2|Jumpscares & screams|Everyone|Sister Location scream 2",
+            "springlocked|Jumpscares & screams|Everyone|Springlocked",
+            "window scare|Jumpscares & screams|Everyone|Window scare",
+            "Tyler1 Scream|Jumpscares & screams|Everyone|Kicked from the game (scream)",
+            // ---- Animatronics: footsteps, laughs, knocks and bangs (the sounds you listen for) ----
+            "walk0|Animatronics|Everyone|Footsteps 1",
+            "walk1|Animatronics|Everyone|Footsteps 2",
+            "walk2|Animatronics|Everyone|Footsteps 3",
+            "walk3|Animatronics|Everyone|Footsteps 4",
+            "walk4|Animatronics|Everyone|Footsteps 5",
+            "endo footsteps|Animatronics|Everyone|Endo footsteps",
+            "stomps|Animatronics|Everyone|Stomps",
+            "Foxy Run1|Animatronics|Everyone|Foxy running",
+            "foxy taunt|Animatronics|Everyone|Foxy taunt",
+            "thunk|Animatronics|Everyone|Foxy hits the door",
+            "foxy normal thunk|Animatronics|Everyone|Foxy hits the door (normal)",
+            "foxy manic thunk|Animatronics|Everyone|Foxy hits the door (manic)",
+            "manic foxy|Animatronics|Everyone|Manic Foxy",
+            "freddy laugh normal speed|Animatronics|Everyone|Freddy laugh",
+            "freddy laugh 1|Animatronics|Everyone|Freddy laugh 1",
+            "freddy laugh 2|Animatronics|Everyone|Freddy laugh 2",
+            "freddy laugh 3|Animatronics|Everyone|Freddy laugh 3",
+            "freddy approaching|Animatronics|Everyone|Freddy approaching",
+            "freddy nose honk|Animatronics|Everyone|Freddy nose honk",
+            "wind up|Animatronics|Everyone|Wind-up",
+            "ferocious banging|Animatronics|Everyone|Ferocious banging",
+            "door knock|Animatronics|Everyone|Door knock",
+            "moan|Animatronics|Everyone|Moan",
+            "janitor enter 1|Animatronics|Janitor|Something enters 1",
+            "janitor enter 2|Animatronics|Janitor|Something enters 2",
+            "janitor enter 3|Animatronics|Janitor|Something enters 3",
+            "janitor enter 4|Animatronics|Janitor|Something enters 4",
+            // ---- Alarms & warnings: something needs your attention ----
+            "keypad alarm|Alarms & warnings|Security|Keypad alarm",
+            "power generator warning|Alarms & warnings|PartsAndService|Generator warning",
+            "generator shut down|Alarms & warnings|PartsAndService|Generator shut down",
+            "warning alarm|Alarms & warnings|PartsAndService|Warning alarm",
+            "power down|Alarms & warnings|Everyone|Power out",
+            "GainingExposure|Alarms & warnings|Janitor|Gaining exposure",
+            // ---- Cameras & monitor ----
+            "camera flip|Cameras & monitor|Everyone|Monitor / laptop up and down",
+            "camera boot up|Cameras & monitor|Everyone|Cameras starting",
+            "camera blip|Cameras & monitor|Everyone|Camera switch",
+            "static audio|Cameras & monitor|Everyone|Camera static",
+            "camera disturbance|Cameras & monitor|Everyone|Camera disturbance",
+            "death static|Cameras & monitor|Everyone|Static after a death",
+            // ---- Doors, mask & tools: the things YOU press or use during a night ----
+            "door toggle|Doors, mask & tools|Everyone|Door open / close",
+            "janitor door open|Doors, mask & tools|Janitor|Janitor door open",
+            "janitor door close|Doors, mask & tools|Janitor|Janitor door close",
+            "mask up|Doors, mask & tools|Janitor|Mask up",
+            "mask down|Doors, mask & tools|Janitor|Mask down",
+            "mask open|Doors, mask & tools|Janitor|Mask open",
+            "mask shut|Doors, mask & tools|Janitor|Mask shut",
+            "keypad button press|Doors, mask & tools|Security|Keypad button",
+            "charging|Doors, mask & tools|PartsAndService|Generator charging",
+            "controlled shock|Doors, mask & tools|Backstage|Controlled shock",
+            "sizzle|Doors, mask & tools|Backstage|Shock sizzle",
+            "lure result|Doors, mask & tools|Janitor|Audio lure",
+            "radar ping|Doors, mask & tools|Janitor|Motion detector ping",
+            "sabotage system|Doors, mask & tools|PurpleGuy|Sabotage",
+            // ---- Ambience: background noise that is always there ----
+            "ambiance 1|Ambience|Everyone|Background ambience",
+            "eerie ambiance 0|Ambience|Everyone|Eerie ambience 1",
+            "eerie ambiance 1|Ambience|Everyone|Eerie ambience 2",
+            "eerie ambiance 2|Ambience|Everyone|Eerie ambience 3",
+            "eerie ambiance 3|Ambience|Everyone|Eerie ambience 4",
+            "eerie ambiance 4|Ambience|Everyone|Eerie ambience 5",
+            "eerie ambiance 5|Ambience|Everyone|Eerie ambience 6",
+            "fan|Ambience|Security|Office fan",
+            "light hum|Ambience|Everyone|Door light hum",
+            "deep breaths|Ambience|Janitor|Breathing in the mask",
+            // ---- Menus & chat: clicks, messages and pop-ups ----
+            "fnaf blip|Menus & chat|Everyone|Menu blip",
+            "select 1|Menus & chat|Everyone|Select 1",
+            "select 2|Menus & chat|Everyone|Select 2",
+            "button error|Menus & chat|Everyone|Button error",
+            "achievement unlock|Menus & chat|Everyone|Achievement unlocked",
+            "message received|Menus & chat|Everyone|Message received",
+            "new message|Menus & chat|Everyone|New chat message",
+            "ping|Menus & chat|Everyone|Ping",
+            "bell chime|Menus & chat|Everyone|Bell chime",
+            "manual|Menus & chat|Everyone|Manual open",
+            "page flip|Menus & chat|Everyone|Manual page flip",
+            // ---- Minigames & Wordle ----
+            "guess the wordle|Minigames & Wordle|Everyone|Wordle guess",
+            "wordle win|Minigames & Wordle|Everyone|Wordle solved",
+            "mm hit|Minigames & Wordle|Everyone|Midnight Motorist hit",
+            "gravity flip|Minigames & Wordle|Everyone|Gravity flip",
+            "next level|Minigames & Wordle|Everyone|Next level",
+            "next teir|Minigames & Wordle|Everyone|Next tier",
+            "failed sfx|Minigames & Wordle|Everyone|Failed",
         };
 
-        // The role sections in page order, with the title shown for each.
-        internal static readonly string[] SectionIds = { "Everyone", "Security","PartsAndService", "Backstage", "Janitor", "PurpleGuy" };
-        internal static string SectionTitle(string id)
+        // The groups in page order. Each one gets its own "whole group" slider on the page.
+        internal const string UnknownGroup = "New / unknown";
+        internal static readonly string[] GroupIds =
+        {
+            "Music", "Voices & phone", "Jumpscares & screams", "Animatronics", "Alarms & warnings",
+            "Cameras & monitor", "Doors, mask & tools", "Ambience", "Menus & chat", "Minigames & Wordle", UnknownGroup
+        };
+
+        // The role tag shown after a sound's name. "Everyone" (all roles hear it) gets no tag: "" (empty text).
+        internal static string RoleTitle(string id)
         {
             switch (id)
             {
-                case "Everyone": return "Everyone (all roles)";
                 case "Security": return "Security Guard";
                 case "PartsAndService": return "Parts & Service";
+                case "Backstage": return "Backstage";
+                case "Janitor": return "Janitor";
                 case "PurpleGuy": return "Purple Guy";
-                default: return id;
+                default: return "";
             }
         }
 
@@ -198,8 +211,8 @@ namespace ModConfigs
         internal sealed class Entry
         {
             public string Clip;     // the sound file's name (the key)
-            public string Section;  // role section id
-            public string Group;    // plain group inside the section
+            public string Group;    // the kind of sound (one of GroupIds)
+            public string Role;     // which role hears it ("Everyone", "Janitor"...), shown as a small tag
             public string Label;    // the name shown
         }
 
@@ -222,6 +235,11 @@ namespace ModConfigs
         // StringComparer.OrdinalIgnoreCase: "Foxy Run1" and "foxy run1" count as the same name.
         internal static readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, float> volumes = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase); // only changed ones
+        // The whole-group sliders: group name -> volume (only changed groups). Saved as "group: Music=80".
+        private static readonly Dictionary<string, float> groupVolumes = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        private const string GroupPrefix = "group: ";
+        // The groups that are folded open on the page right now (all start folded shut, so the page is short).
+        private static readonly HashSet<string> openGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         internal static readonly Dictionary<string, ClipState> clips = new Dictionary<string, ClipState>(StringComparer.OrdinalIgnoreCase);
 
         // Asks for every sound to be brought to its chosen volume on the next frame (used after a pack swap).
@@ -238,7 +256,7 @@ namespace ModConfigs
             foreach (string row in Table)
             {
                 string[] p = row.Split('|');
-                entries[p[0]] = new Entry { Clip = p[0], Section = p[1], Group = p[2], Label = p[3] };
+                entries[p[0]] = new Entry { Clip = p[0], Group = p[1], Role = p[2], Label = p[3] };
             }
             file = Path.Combine(MelonEnvironment.UserDataDirectory, "ModConfigs", "sound-volumes.txt");
             try
@@ -256,7 +274,11 @@ namespace ModConfigs
                             hideGameSliders = line.Substring(eq + 1).Trim() != "false";
                         else if (key == "log sounds as they play")
                             SoundLog.SetEnabled(line.Substring(eq + 1).Trim() == "true");
-                        else if (float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out pct))
+                        else if (!float.TryParse(line.Substring(eq + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out pct))
+                            continue; // not a number: skip the line
+                        else if (key.StartsWith(GroupPrefix))
+                            groupVolumes[key.Substring(GroupPrefix.Length)] = Mathf.Clamp(pct, 0f, 200f) / 100f;
+                        else
                             volumes[key] = Mathf.Clamp(pct, 0f, 200f) / 100f;
                     }
             }
@@ -276,6 +298,8 @@ namespace ModConfigs
                 lines.Add("# ModConfigs sound volumes: sound name=percent (100 = as the game made it). Change them in MOD CONFIGS -> Sounds.");
                 lines.Add("hide game music and sfx sliders=" + (hideGameSliders ? "true" : "false"));
                 lines.Add("log sounds as they play=" + (SoundLog.Enabled ? "true" : "false"));
+                foreach (KeyValuePair<string, float> kv in groupVolumes)
+                    lines.Add(GroupPrefix + kv.Key + "=" + Math.Round(kv.Value * 100f).ToString(CultureInfo.InvariantCulture));
                 foreach (KeyValuePair<string, float> kv in volumes)
                     lines.Add(kv.Key + "=" + Math.Round(kv.Value * 100f).ToString(CultureInfo.InvariantCulture));
                 File.WriteAllLines(file, lines);
@@ -299,6 +323,32 @@ namespace ModConfigs
             else volumes[clip] = v;
             applyAt = Time.unscaledTime + 0.4f;
             saveAt = Time.unscaledTime + 0.5f;
+        }
+
+        // The whole-group slider's value (1 = 100 %).
+        public static float GroupVolume(string group)
+        {
+            float v;
+            return group != null && groupVolumes.TryGetValue(group, out v) ? v : 1f;
+        }
+
+        private static void SetGroupVolume(string group, float v)
+        {
+            v = Mathf.Clamp(v, 0f, 2f);
+            if (Mathf.Abs(v - 1f) < 0.005f) groupVolumes.Remove(group);
+            else groupVolumes[group] = v;
+            applyAt = Time.unscaledTime + 0.4f;
+            saveAt = Time.unscaledTime + 0.5f;
+        }
+
+        // How loud a sound really plays: its own slider TIMES its group's slider. Example: "Jumpscare scream" at 80 %
+        // in a group at 50 % plays at 40 %. It never goes above 200 % (twice the original), because louder than that
+        // the sound mostly just crackles.
+        public static float Effective(string clip)
+        {
+            Entry e;
+            float group = entries.TryGetValue(clip, out e) ? GroupVolume(e.Group) : 1f;
+            return Mathf.Clamp(Volume(clip) * group, 0f, 2f);
         }
 
         // ================= every frame (ModConfigsMod.OnUpdate) =================
@@ -368,7 +418,7 @@ namespace ModConfigs
                     SoundPacks.NeedRefresh = true; // a new entry may still point at the game's sound
                 }
                 if (!entries.ContainsKey(name))
-                    entries[name] = new Entry { Clip = name, Section = "Everyone", Group = "New / unknown", Label = name };
+                    entries[name] = new Entry { Clip = name, Group = UnknownGroup, Role = "Everyone", Label = name };
             }
             return changed;
         }
@@ -381,7 +431,7 @@ namespace ModConfigs
             pending = false;
             foreach (KeyValuePair<string, ClipState> kv in clips)
             {
-                try { Apply(kv.Value, Volume(kv.Key)); }
+                try { Apply(kv.Value, Effective(kv.Key)); } // its own slider x its group's slider
                 catch (Exception e) { MelonLogger.Warning("[ModConfigs] Couldn't change the volume of '" + kv.Key + "': " + e.Message); }
             }
             if (pending)
@@ -537,35 +587,41 @@ namespace ModConfigs
             if (clips.Count == 0)
                 page.Label("(The sound list appears once the game's sound manager has loaded; open this page again in a moment.)", 18).color = UiKit.DimText;
 
-            foreach (string section in SectionIds)
+            page.Space(10);
+            page.Label("Each group has one slider for the whole group, and its sounds (SHOW THE SOUNDS) have their own. "
+                + "They multiply: a sound at 80 % in a group at 50 % plays at 40 %.", 18).color = UiKit.DimText;
+            foreach (string g in GroupIds)
             {
-                // Collect this section's sounds by group, keeping the order of the table.
-                var groups = new List<string>();
-                var bySound = new List<Entry>();
+                // This group's sounds, in the order of the table. Before the sound manager has loaded (clips is
+                // empty) every sound of the table is shown; after that only the ones the game really has.
+                var inGroup = new List<Entry>();
                 foreach (Entry e in entries.Values)
-                    if (e.Section == section && (clips.ContainsKey(e.Clip) || clips.Count == 0))
-                    {
-                        bySound.Add(e);
-                        if (!groups.Contains(e.Group)) groups.Add(e.Group);
-                    }
-                if (bySound.Count == 0)
+                    if (e.Group == g && (clips.ContainsKey(e.Clip) || clips.Count == 0))
+                        inGroup.Add(e);
+                if (inGroup.Count == 0)
                     continue;
                 page.Space(10);
-                page.Label(SectionTitle(section), 26).color = UiKit.Purple;
-                foreach (string g in groups)
+                page.Label(g, 26).color = UiKit.Purple;
+                var whole = new GroupRow(g);
+                // Just "Whole group": a longer name wraps onto 2 lines (the count is on the button below instead).
+                page.Slider("Whole group", new Func<double>(whole.Get), new Action<double>(whole.Set), 0, 200, "0'%'", true);
+                bool open = openGroups.Contains(g);
+                page.Button(open ? "HIDE THE SOUNDS" : "SHOW THE SOUNDS (" + inGroup.Count + ")", new Action(whole.Fold));
+                if (!open)
+                    continue;
+                foreach (Entry e in inGroup)
                 {
-                    page.Label(g, 20).color = UiKit.TextColor;
-                    foreach (Entry e in bySound)
-                        if (e.Group == g)
-                        {
-                            var row = new Row(e.Clip);
-                            // A sound a pack replaces says which pack, in small purple text after its name.
-                            string label = e.Label;
-                            ClipState cs;
-                            if (clips.TryGetValue(e.Clip, out cs) && cs.PackFile != null)
-                                label += " <size=15><color=#b98cff>(" + SoundPacks.PackNameOf(cs.PackFile) + ")</color></size>";
-                            page.Slider(label, new Func<double>(row.Get), new Action<double>(row.Set), 0, 200, "0'%'", true);
-                        }
+                    var row = new Row(e.Clip);
+                    string label = e.Label;
+                    // The role tag: small grey text, e.g. "Mask up (Janitor)". Sounds every role hears get none.
+                    string role = RoleTitle(e.Role);
+                    if (role.Length > 0)
+                        label += " <size=15><color=#9a9aa8>(" + role + ")</color></size>";
+                    // A sound a pack replaces says which pack, in small purple text after its name.
+                    ClipState cs;
+                    if (clips.TryGetValue(e.Clip, out cs) && cs.PackFile != null)
+                        label += " <size=15><color=#b98cff>(" + SoundPacks.PackNameOf(cs.PackFile) + ")</color></size>";
+                    page.Slider(label, new Func<double>(row.Get), new Action<double>(row.Set), 0, 200, "0'%'", true);
                 }
             }
         }
@@ -577,6 +633,23 @@ namespace ModConfigs
             public Row(string c) { clip = c; }
             public double Get() { return Math.Round(Volume(clip) * 100f); }
             public void Set(double v) { SetVolume(clip, (float)(v / 100.0)); }
+        }
+
+        // The same for a group: its whole-group slider, and its SHOW / HIDE THE SOUNDS button.
+        private sealed class GroupRow
+        {
+            private readonly string group;
+            public GroupRow(string g) { group = g; }
+            public double Get() { return Math.Round(GroupVolume(group) * 100f); }
+            public void Set(double v) { SetGroupVolume(group, (float)(v / 100.0)); }
+            // Folds the group open or shut. Remove(...) is true when it WAS open, so then it's now shut; otherwise
+            // it gets added (opened). Refresh rebuilds the page on the next frame at the same scroll spot.
+            public void Fold()
+            {
+                if (!openGroups.Remove(group))
+                    openGroups.Add(group);
+                ConfigHub.Refresh();
+            }
         }
 
         private static bool GetHide() { return hideGameSliders; }
@@ -603,10 +676,11 @@ namespace ModConfigs
             catch (Exception e) { MelonLogger.Warning("[ModConfigs] Can't open the folder: " + e.Message); }
         }
 
-        // RESET TO DEFAULTS: every sound back to 100 %.
+        // RESET TO DEFAULTS: every sound and every group back to 100 %.
         public static void ResetAll()
         {
             volumes.Clear();
+            groupVolumes.Clear();
             applyAt = 0f;
             saveAt = 0f;
         }
