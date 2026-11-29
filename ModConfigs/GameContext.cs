@@ -144,11 +144,54 @@ namespace ModConfigs
             }
         }
 
-        // ================= Purple Guy's screens (keys the game doesn't have) =================
-        // Purple Guy opens his left and right screens only by touching the bars at the screen edges with the mouse.
-        // Those bars call PurpleGuyUI.MonitorFlip0 (left) and MonitorFlip1 (right), cooldown included, so the new
-        // keys call exactly the same functions: a key press does what touching the bar does.
+        // ================= Purple Guy's screens =================
+        // Up to 0.9.7 Purple Guy opened his left and right screens only by touching the bars at the screen edges with the
+        // mouse. Those bars call PurpleGuyUI.MonitorFlip0 (left) and MonitorFlip1 (right), cooldown included, so
+        // ModConfigs' keys call exactly the same functions: a key press does what touching the bar does.
+        // Since 0.9.71 (test 1) the game has its OWN keys for this: A = left screen, D = right screen (found 2026-11-28
+        // by reading the machine code of PurpleGuyUI.Update: it calls Input.GetKeyDown(97 = A) and (100 = D), skipped
+        // while a text box has focus). Voidmaster01: follow Brian's keys instead of our own. See GameHasPurpleKeys.
 
+        // Does this game build read A / D for Purple Guy's screens itself? Checked once per match, then remembered.
+        // How: the builds that have the keys also SHOW them: Purple Guy's screen has two key-hint objects named
+        // "A Keybind" and "A Keybind (1)" (in 0.9.71 test 1 and test 2, not in 0.9.7). So: look for an object whose
+        // name starts with "A Keybind", first under Purple Guy's screen UI, then anywhere in the open scene.
+        // (Why not read the game's code directly: scanning PurpleGuyUI.Update's machine code found the keys, but the
+        // scanner crashed the game too often to put in a mod; tested 2026-11-28.)
+        // Outside a Purple Guy match the answer doesn't matter; it says "yes" there (ModConfigs then adds nothing).
+        private static PurpleGuyUI checkedUi;   // the screen UI the last check was made for (a new match = a new one)
+        private static bool purpleKeys;
+        internal static bool GameHasPurpleKeys()
+        {
+            PurpleGuyUI ui = PurpleUi();
+            if (ui == null)
+                return true;
+            // A new match makes a new screen UI (a different object address, "Pointer"): check again.
+            if (checkedUi == null || checkedUi.Pointer != ui.Pointer)
+            {
+                checkedUi = ui;
+                purpleKeys = false;
+                try
+                {
+                    // GetComponentsInChildren<Transform>(true): every object below the UI, hidden ones too.
+                    foreach (Transform t in ui.GetComponentsInChildren<Transform>(true))
+                        if (t.name.StartsWith("A Keybind")) { purpleKeys = true; break; }
+                    if (!purpleKeys)
+                        foreach (Transform t in Resources.FindObjectsOfTypeAll<Transform>())
+                            // scene.name == null: a template that isn't in the open scene, so it doesn't count
+                            if (t.name.StartsWith("A Keybind") && t.gameObject.scene.name != null) { purpleKeys = true; break; }
+                }
+                catch (Exception e)
+                {
+                    purpleKeys = true; // unsure: leave A / D to the game rather than flipping twice
+                    MelonLogger.Warning("[ModConfigs] Couldn't check Purple Guy's keys (" + e.Message + "); assuming the game has its own A / D.");
+                }
+                MelonLogger.Msg("[ModConfigs] Purple Guy's screens: " + (purpleKeys
+                    ? "the game has its own keys (A / D), so ModConfigs only adds other keys and the controller."
+                    : "the game has no keys, so ModConfigs adds A / D (and the controller)."));
+            }
+            return purpleKeys;
+        }
         private static PurpleGuyUI purpleUi;
         internal static void SetPurpleUi(PurpleGuyUI ui) { purpleUi = ui; }
 

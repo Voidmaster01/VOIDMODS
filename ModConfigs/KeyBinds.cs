@@ -16,8 +16,10 @@
 //                            door, shock panel, maintenance, computer screen (the "monitor up" one, with the tabs)
 //     Janitor's Closet       A open/close mask (monitor down only), D flip monitor
 //       Freddy in Space      Space fly (the laptop's Games tab)
-//     Purple Guy             A open/close left screen, D right screen: keys the game DOESN'T have (it only has the
-//                            mouse on the screen-edge bars), ADDED by ModConfigs (Voidmaster01's defaults, LB/RB too)
+//     Purple Guy             A open/close left screen, D right screen. Up to 0.9.7 the game DIDN'T have these keys (only
+//                            the mouse on the screen-edge bars), so ModConfigs adds them (Voidmaster01's defaults, LB/RB
+//                            too). Since 0.9.71 the game has its own A / D: ModConfigs then leaves A / D to the game and
+//                            only adds a different key if one is picked, plus the controller buttons (no double flips).
 //   Every row has a keyboard key and a controller button. GameContext.cs tells which section applies right now:
 //   the player's role and whether the monitor is up, plus the minigame's section ON TOP while its Games tab is open
 //   (the minigame's keys win, the role's other keys keep working, so the Janitor's mask still works while flying).
@@ -72,6 +74,10 @@ namespace ModConfigs
         // Set for keys the game DOESN'T have and ModConfigs adds (Purple Guy's screens): pressing the key or button
         // runs this instead of answering the game's key questions. GameKey is then only the default key.
         public Action OnPress;
+        // Set when newer game builds read GameKey THEMSELVES for the same thing (Purple Guy's A / D since 0.9.71).
+        // Then the keyboard key only runs OnPress when the player picked a DIFFERENT key, so one press never flips a
+        // screen twice (once by the game, once by us). The controller button always runs OnPress (the game reads none).
+        public Func<bool> GameReadsKey;
     }
 
     // One section: a role, or a role's minigame.
@@ -189,12 +195,19 @@ namespace ModConfigs
             s = Section("FreddySpace", "Janitor: Freddy in Space (minigame)", PlayerRoles.Janitor, true, "up",
                 "On top of \"monitor up\" while the Games tab is open. Your monitor and tab keys keep working.");
             Add(cat, s, Key.Space, "Fly (hold)", GamepadButton.South);
-            // Purple Guy has no keys in the game: his screens open only with the mouse on the bars at the screen edges.
-            // These two keys are ADDED by ModConfigs (Voidmaster01's defaults: A/D and LB/RB); see GameContext.cs.
+            // Purple Guy's screens: up to 0.9.7 the game had no keys (mouse on the screen-edge bars only), so ModConfigs
+            // ADDED A / D (Voidmaster01's defaults, LB / RB on a controller). Since 0.9.71 the game has its own A / D;
+            // then ModConfigs leaves A / D to the game and only adds a different key if one is picked, plus LB / RB
+            // (GameReadsKey, see GameContext.GameHasPurpleKeys).
             s = Section("PurpleGuy", "Purple Guy", PlayerRoles.PurpleGuy, false, "down",
-                "They don't fire while you type in a text box.");
-            Add(cat, s, Key.A, "Open/close left screen", GamepadButton.LeftShoulder).OnPress = new Action(GameContext.FlipPurpleLeft);
-            Add(cat, s, Key.D, "Open/close right screen", GamepadButton.RightShoulder).OnPress = new Action(GameContext.FlipPurpleRight);
+                "They don't fire while you type in a text box. Since 0.9.71 A and D are the game's own screen keys: "
+                + "pick another key and it works too, but A and D keep working (the game reads them itself).");
+            Bind left = Add(cat, s, Key.A, "Open/close left screen", GamepadButton.LeftShoulder);
+            left.OnPress = new Action(GameContext.FlipPurpleLeft);
+            left.GameReadsKey = new Func<bool>(GameContext.GameHasPurpleKeys);
+            Bind right = Add(cat, s, Key.D, "Open/close right screen", GamepadButton.RightShoulder);
+            right.OnPress = new Action(GameContext.FlipPurpleRight);
+            right.GameReadsKey = new Func<bool>(GameContext.GameHasPurpleKeys);
             // His map (Voidmaster01: the nodes are very hard to point at): step through animatronics and the nodes the
             // picked one can reach; see GameContext.StepPurple.
             Add(cat, s, Key.Q, "Previous animatronic (picks it)", GamepadButton.DpadLeft).OnPress = new Action(GameContext.PreviousAnimatronic);
@@ -487,7 +500,11 @@ namespace ModConfigs
                 {
                     foreach (Bind b in actions)
                     {
-                        KeyControl c = kb[Chosen(b)];
+                        Key k = Chosen(b);
+                        // The game reads this very key itself (Purple Guy's A / D since 0.9.71): leave it to the game.
+                        if (b.GameReadsKey != null && k == b.GameKey && b.GameReadsKey())
+                            continue;
+                        KeyControl c = kb[k];
                         if (c != null && c.wasPressedThisFrame)
                             Press(b);
                     }
