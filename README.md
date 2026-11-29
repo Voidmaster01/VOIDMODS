@@ -21,6 +21,9 @@ Download from the **[Releases](../../releases)** page. **FULL** (every mod) is a
 | Your own player icon | `Voidcons.dll` | `ModConfigs.dll` |
 | Install, update and switch mods in game | `ModMenu.dll` | `ModConfigs.dll` (1.1.0 or newer) |
 
+New downloads are named after the mod, its version and the game build they were made for, for example
+`ModConfigs-1.1.0-FOMP0.9.71-test2.dll`. Keep only one copy of each mod in `Mods` (MelonLoader loads every DLL there).
+
 1. Install [MelonLoader](https://melonwiki.xyz) 0.7 into the game folder and start the game once.
 2. Put the `.dll` files you picked in the game's `Mods` folder.
 3. Start the game. With ModConfigs, **MOD CONFIGS** is in the home screen menu (key binds and controller: its

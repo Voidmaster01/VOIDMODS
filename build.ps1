@@ -2,7 +2,9 @@
   build.ps1 - builds one VOIDMOD from this repo into the game's Mods folder.
 
   HOW TO RUN (PowerShell 7, game closed):
-    pwsh -NoProfile -File build.ps1 -Mod Voidcons              builds Voidcons\*.cs into <game>\Mods\Voidcons.dll
+    pwsh -NoProfile -File build.ps1 -Mod Voidcons              builds Voidcons\*.cs into <game>\Mods\, named
+                                                               Voidcons-<version>-FOMP<game version>.dll
+                                                               (e.g. Voidcons-1.1.0-FOMP0.9.71-test2.dll)
     pwsh -NoProfile -File build.ps1 -Mod ModConfigs -Out x.dll  builds somewhere else (a test build)
     pwsh -NoProfile -File build-all.ps1                         builds every mod, in the right order
 
@@ -15,11 +17,12 @@
 
   WHAT IT DOES
     1. Collects the libraries a mod can use: .NET, MelonLoader, the game's generated code, and (for every mod
-       except ModConfigs itself) Mods\ModConfigs.dll, the shared config hub that VOIDMODS build on.
+       except ModConfigs itself) the installed ModConfigs DLL, the shared config hub that VOIDMODS build on.
     2. Parses every .cs file in the mod's folder.
     3. Embeds the files in <Mod>\Resources\ into the DLL (and, for ModConfigs only, branding\voidmod.png: ModConfigs
        shows the logo for every VOIDMOD, so the other mods don't need their own copy).
     4. Compiles in memory and only writes the DLL if the build succeeded (a failed build never breaks a working mod).
+    5. When building into Mods: older copies of the same mod under another name go to the Recycle Bin.
 #>
 param(
     [Parameter(Mandatory)][string]$Mod,
@@ -37,7 +40,42 @@ if (-not $Game -or -not (Test-Path "$Game\MelonLoader\Il2CppAssemblies")) {
 }
 $modDir = Join-Path $PSScriptRoot $Mod
 if (-not (Test-Path $modDir)) { Write-Output "No folder '$Mod' in the repo."; exit 1 }
-if (-not $Out) { $Out = "$Game\Mods\$Mod.dll" }
+
+# ---- The DLL's name: <Mod>-<mod version>-FOMP<game version>.dll (Voidmaster01, 2026-11-28) ----
+# Example: ModConfigs-1.1.0-FOMP0.9.71-test2.dll. That way anyone can see which mod version a file is and which game
+# build it was made for.
+# The mod version is the 3rd text in the mod's [assembly: MelonInfo(typeof(...), "Name", "1.1.0", "Author")] line.
+# Regex: MelonInfo\( = the text "MelonInfo(", [^"]*"[^"]*" skips up to and over the name, then ("([^"]+)") captures
+# the next quoted text (the version) as group 1.
+$version = $null
+foreach ($cs in Get-ChildItem "$modDir\*.cs") {
+    $m = [regex]::Match((Get-Content $cs.FullName -Raw), 'MelonInfo\([^"]*"[^"]*"\s*,\s*"([^"]+)"')
+    if ($m.Success) { $version = $m.Groups[1].Value; break }
+}
+if (-not $version) { Write-Output "No [assembly: MelonInfo(...)] line with a version in $Mod\*.cs."; exit 1 }
+
+# The game version is stored as plain text inside the game's globalgamemanagers file, e.g. "0.9.71-alpha (test 2)"
+# or "0.9.7-alpha". It becomes "0.9.71-test2" / "0.9.71-test" (test 1 says just "(test)") / "0.9.7".
+function Get-GameTag([string]$gameDir) {
+    $file = Get-ChildItem "$gameDir\*_Data\globalgamemanagers" | Select-Object -First 1
+    if (-not $file) { return 'unknown' }
+    # Latin1 turns every byte into one character, so the text can be searched like a string.
+    $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($file.FullName))
+    $m = [regex]::Match($text, '(\d+\.\d+(?:\.\d+)?)-alpha(?: \(test(?: (\d+))?\))?')
+    if (-not $m.Success) { return 'unknown' }
+    $tag = $m.Groups[1].Value
+    if ($m.Value -match '\(test') { $tag += '-test' + $m.Groups[2].Value } # "(test 2)" -> -test2, "(test)" -> -test
+    return $tag
+}
+$fileName = "$Mod-$version-FOMP$(Get-GameTag $Game).dll"
+$intoMods = -not $Out          # building straight into the game's Mods folder (not a test build elsewhere)
+if ($intoMods) { $Out = "$Game\Mods\$fileName" }
+
+# The installed ModConfigs, whatever its name: "ModConfigs.dll" (old style) or "ModConfigs-<version>-FOMP....dll".
+# Regex: ^ModConfigs = starts with it, (-\d[^\\]*)? = optionally "-" + a version and the rest, \.dll$ = ends in .dll.
+function Get-ModFiles([string]$dir, [string]$name) {
+    Get-ChildItem "$dir\$name*.dll" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^$([regex]::Escape($name))(-\d[^\\]*)?\.dll$" }
+}
 
 # ---- 1. Libraries ----
 # The newest installed .NET 6 runtime folder (Sort-Object on the version number, then take the last one).
@@ -46,8 +84,10 @@ $runtime = Get-ChildItem 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App' 
 if (-not $runtime) { Write-Output 'The .NET 6 runtime is not installed.'; exit 1 }
 $dlls = @(Get-ChildItem "$($runtime.FullName)\*.dll") + @(Get-ChildItem "$Game\MelonLoader\net6\*.dll") + @(Get-ChildItem "$Game\MelonLoader\Il2CppAssemblies\*.dll")
 if ($Mod -ne 'ModConfigs') {
-    if (-not (Test-Path "$Game\Mods\ModConfigs.dll")) { Write-Output 'Build ModConfigs first (build-all.ps1 does that).'; exit 1 }
-    $dlls += Get-Item "$Game\Mods\ModConfigs.dll"
+    # the newest installed copy (LastWriteTime) if, for some reason, there are several
+    $hub = Get-ModFiles "$Game\Mods" 'ModConfigs' | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $hub) { Write-Output 'Build ModConfigs first (build-all.ps1 does that).'; exit 1 }
+    $dlls += $hub
 }
 # Keep only real .NET libraries; GetAssemblyName fails on plain Windows DLLs and try/catch skips those.
 $managed = foreach ($dll in $dlls) { try { [void][Reflection.AssemblyName]::GetAssemblyName($dll.FullName); $dll.FullName } catch { } }
@@ -82,3 +122,15 @@ $result.Diagnostics | Where-Object { $_.Severity -ge 'Warning' } | ForEach-Objec
 if (-not $result.Success) { exit 1 }
 [IO.File]::WriteAllBytes($Out, $pe.ToArray())
 "Built $Out" + $(if ($files.Count) { " (embedded: $(($files | ForEach-Object Name) -join ', '))" } else { '' })
+
+# ---- 5. Only one copy of the mod in Mods ----
+# MelonLoader loads EVERY .dll in Mods, so an older copy under another name (ModConfigs.dll,
+# ModConfigs-1.0.0-FOMP0.9.7.dll...) would load twice. Those go to the Recycle Bin (not deleted for good).
+if ($intoMods) {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    foreach ($old in Get-ModFiles "$Game\Mods" $Mod) {
+        if ($old.FullName -eq (Get-Item $Out).FullName) { continue }
+        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($old.FullName, 'OnlyErrorDialogs', 'SendToRecycleBin')
+        "Moved the older copy $($old.Name) to the Recycle Bin"
+    }
+}

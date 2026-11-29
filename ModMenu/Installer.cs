@@ -61,11 +61,32 @@ namespace ModMenu
                 catch { } // no file location: fall through to the file name checks
             }
             // 2. By file name: on (Mods\X.dll), or switched off (Mods\Disabled\X.dll, Mods\X.dll.dis/.disabled).
-            string on = Path.Combine(Mods, m.File);
-            if (File.Exists(on)) { f.Path = on; f.On = true; return f; }
-            foreach (string off in new[] { Path.Combine(Mods, "Disabled", m.File), on + ".dis", on + ".disabled" })
-                if (File.Exists(off)) { f.Path = off; return f; }
+            //    The name can be the list's file name, the old plain "<Id>.dll", or any versioned name
+            //    "<Id>-<version>-FOMP<game>.dll" (VOIDMODS' naming since 2026-11-28), so an older copy is found too.
+            string on = FindNamed(Mods, m, ".dll");
+            if (on != null) { f.Path = on; f.On = true; return f; }
+            string off = FindNamed(Path.Combine(Mods, "Disabled"), m, ".dll") ?? FindNamed(Mods, m, ".dll.dis") ?? FindNamed(Mods, m, ".dll.disabled");
+            if (off != null) f.Path = off;
             return f;
+        }
+
+        // A file of this mod in a folder, ending in "ending": first the exact list name, then <Id>.dll, then the newest
+        // <Id>-<digit>....dll. null = none. Regex: ^Id = starts with the id, -\d = a dash and a digit (a version, so
+        // "ModConfigsExtra.dll" or "ModConfigs-Helper.dll" don't count), .* = anything, then the ending.
+        private static string FindNamed(string dir, ListedMod m, string ending)
+        {
+            if (!Directory.Exists(dir))
+                return null;
+            string exact = Path.Combine(dir, m.File.Substring(0, m.File.Length - 4) + ending); // m.File ends in ".dll"
+            if (File.Exists(exact)) return exact;
+            string plain = Path.Combine(dir, m.Id + ending);
+            if (File.Exists(plain)) return plain;
+            var versioned = new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(m.Id) + @"-\d.*" + System.Text.RegularExpressions.Regex.Escape(ending) + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            string best = null;
+            foreach (string path in Directory.GetFiles(dir))
+                if (versioned.IsMatch(Path.GetFileName(path)) && (best == null || File.GetLastWriteTime(path) > File.GetLastWriteTime(best)))
+                    best = path;
+            return best;
         }
 
         public static string Sha256Of(byte[] data)
@@ -91,34 +112,46 @@ namespace ModMenu
                 throw new InvalidOperationException("the downloaded " + m.File + " is NOT the approved file (fingerprint " +
                     got.Substring(0, 12) + "... instead of " + m.Sha256.Substring(0, 12) + "...). Nothing was installed.");
 
-            if (target == null)
-                target = Path.Combine(Mods, m.File);
-            string temp = target + ".download";
+            // The new file always gets the list's name (e.g. ModConfigs-1.1.0-FOMP0.9.71-test2.dll), in the folder of
+            // the copy it replaces. "old" is that copy, which may have another name (an older version's, or a plain
+            // ModConfigs.dll), so updating never leaves two copies of one mod for MelonLoader to load.
+            string old = target;
+            string dest = Path.Combine(target != null ? Path.GetDirectoryName(target) : Mods, m.File);
+            string temp = dest + ".download";
             File.WriteAllBytes(temp, data);
 
             // 2. Move the old copy into Backups (name: file-version-date.dll), then rename the new file into place.
-            string backup = null;
+            //    If a file already sits at the new name (and isn't the old copy), it is backed up as well.
+            string backup = null, backup2 = null;
             try
             {
-                if (File.Exists(target))
+                Directory.CreateDirectory(BackupsDir);
+                string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                string baseName = Path.Combine(BackupsDir, m.Id + "-before-" + m.Version + "-" + stamp);
+                if (old != null && File.Exists(old))
                 {
-                    Directory.CreateDirectory(BackupsDir);
-                    string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                    backup = Path.Combine(BackupsDir, Path.GetFileNameWithoutExtension(m.File) + "-before-" + m.Version + "-" + stamp + ".dll");
-                    File.Move(target, backup);
+                    backup = baseName + ".dll";
+                    File.Move(old, backup);
                 }
-                File.Move(temp, target);
+                if (File.Exists(dest))
+                {
+                    backup2 = baseName + "-2.dll";
+                    File.Move(dest, backup2);
+                }
+                File.Move(temp, dest);
             }
             catch
             {
                 // Put everything back as it was, then let the caller show the error.
-                if (backup != null && File.Exists(backup) && !File.Exists(target))
-                    File.Move(backup, target);
+                if (backup2 != null && File.Exists(backup2) && !File.Exists(dest))
+                    File.Move(backup2, dest);
+                if (backup != null && File.Exists(backup) && !File.Exists(old))
+                    File.Move(backup, old);
                 if (File.Exists(temp))
                     File.Delete(temp); // our own unfinished download, never a player's file
                 throw;
             }
-            MelonLogger.Msg("[ModMenu] Installed " + m.Name + " " + m.Version + " -> " + target +
+            MelonLogger.Msg("[ModMenu] Installed " + m.Name + " " + m.Version + " -> " + dest +
                 (backup != null ? " (old copy: " + backup + ")" : "") + ". It loads after a restart.");
         }
 

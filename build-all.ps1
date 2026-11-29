@@ -4,7 +4,7 @@
   HOW TO RUN (PowerShell 7, game closed):   pwsh -NoProfile -File build-all.ps1
   WHAT IT NEEDS: the same as build.ps1 (game-path.txt pointing at the game folder).
 
-  WHY THE ORDER MATTERS: Voidcons (and any future mod that uses the hub) is compiled against ModConfigs.dll,
+  WHY THE ORDER MATTERS: Voidcons (and any future mod that uses the hub) is compiled against the installed ModConfigs DLL,
   so ModConfigs has to be built first. New VOIDMODS go after ModConfigs in the list below.
 #>
 $ErrorActionPreference = 'Stop'
