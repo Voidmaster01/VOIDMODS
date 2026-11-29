@@ -123,8 +123,10 @@ ConfigHub leave `voidMod` set to `false`.
 
 ### For Brian_mpz (the game's developer)
 
-**Brian_mpz has full access to all the files and code in these mods and may do anything he wants with them**, with no
-conditions: no copyright notice or credit needed. That includes adding any of it to FNAF Online itself. If he does,
+**Brian_mpz has full access to all the files and code in these mods and may do anything he wants with them**, including
+adding any of it to FNAF Online itself. Please give credit where credit is due, but that is a request, not a
+restriction: nothing here limits what he can do. This permission is his alone; everyone else uses the code under the
+MIT License above (keep the copyright notice). If he does add a part to the game,
 that part of the mod becomes defunct and will be removed from the mod post haste, so the game's own version is the
 only one. This covers the code and files only: the **VOIDMODS "V" logo is not included** and stays Voidmaster01's alone.
 
