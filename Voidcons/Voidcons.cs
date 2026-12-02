@@ -171,6 +171,22 @@ namespace Voidcons
 
         private bool started;
 
+        // Runs when Voidcons is switched OFF while the game runs (Mod Menu -> Installed mods): MelonLoader has already
+        // removed our Harmony patches and stops calling OnUpdate; here our page leaves MOD CONFIGS. try/catch: an
+        // older ModConfigs 1.1.0 build may not have ConfigHub.Unregister, and switching off must still work.
+        public override void OnDeinitializeMelon()
+        {
+            if (!started)
+                return;
+            started = false;
+            try { UnregisterPage(); }
+            catch (Exception e) { LoggerInstance.Warning("Couldn't remove the Voidcons page from MOD CONFIGS: " + e.Message); }
+            LoggerInstance.Msg("Voidcons is switched off.");
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void UnregisterPage() { ConfigHub.Unregister("Voidcons"); }
+
         // Everything Voidcons does at start-up. Separate method, never inlined into the caller, so ModConfigs' code is only
         // loaded when we really get here (the checker said ModConfigs is there).
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -979,8 +995,10 @@ namespace Voidcons
 
         public static void Load()
         {
-            MelonPreferences_Category category = MelonPreferences.CreateCategory("Voidcons");
-            entry = category.CreateEntry("OverrideMyBackerIcon", false,
+            // Reuse the category and setting when they exist already: Voidcons can be switched off and on again while the
+            // game runs (Mod Menu), and creating the same setting twice is an error in MelonLoader.
+            MelonPreferences_Category category = MelonPreferences.GetCategory("Voidcons") ?? MelonPreferences.CreateCategory("Voidcons");
+            entry = category.GetEntry<bool>("OverrideMyBackerIcon") ?? category.CreateEntry("OverrideMyBackerIcon", false,
                 description: "Backers only: true = show your Voidcons icon.png instead of your backer icon. Default false.");
         }
 

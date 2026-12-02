@@ -350,6 +350,8 @@ namespace ModConfigs
         private static bool laterCollect;
         internal static void LaterCollect()
         {
+            if (!IsOpen)
+                return; // nothing is shown, and the list is collected anyway the next time the panel opens
             laterCollect = true;
             Later(true, true);
         }

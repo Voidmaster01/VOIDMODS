@@ -6,8 +6,9 @@
 //     - <game>\Mods\Disabled\*.dll              = switched OFF (MelonLoader doesn't look in subfolders),
 //     - <game>\Mods\*.dll.dis / *.dll.disabled  = switched OFF too (another common way to disable a mod).
 //   Switching a mod OFF moves its file into Mods\Disabled; switching it ON moves it back into Mods (a .dll.dis file
-//   is renamed back to .dll). MelonLoader only loads mods when the game starts, so a change counts after a restart;
-//   the page says so.
+//   is renamed back to .dll). MelonLoader only loads mods when the game starts, so a change normally counts after a
+//   restart and the page says so. EXCEPTION: mods built for it (the LiveSafe list below, today Voidcons) are started
+//   or stopped at once, with no restart.
 //   ModConfigs and ModMenu can't be switched off here: this very menu runs on them.
 //
 // WHERE THE NAMES COME FROM
@@ -129,11 +130,91 @@ namespace ModMenu
                     return;
                 }
                 File.Move(m.Path, target);
-                MelonLogger.Msg("[ModMenu] " + m.FileName + " switched " + (on ? "ON" : "OFF") + " (counts after a restart).");
+                // A mod that is built for it takes effect AT ONCE; any other mod counts after a restart.
+                string live = IsLiveSafe(m.FileName) ? ApplyLive(m, target, on) : null;
+                if (live == null)
+                    MelonLogger.Msg("[ModMenu] " + m.FileName + " switched " + (on ? "ON" : "OFF") + " (counts after a restart).");
+                else
+                {
+                    MelonLogger.Msg("[ModMenu] " + m.FileName + " switched " + (on ? "ON" : "OFF") + " and " + (on ? "started" : "stopped") + " right away.");
+                    if (live.Length > 0) lastError = live;
+                }
             }
             catch (Exception e)
             {
                 lastError = "Can't move " + m.FileName + ": " + e.Message;
+            }
+        }
+
+        // ================= switching while the game runs =================
+        // MelonLoader can load and unload a mod while the game runs (we tested it: its start-up and update methods run,
+        // its Harmony hooks work, and unloading removes them). But a mod only behaves well that way if it was written for
+        // it: it must start through the dependency checker, apply its patches by hand, and remove what it added to the
+        // game when it stops. Voidcons is built like that. Every other mod (and anyone else's) is treated the safe old
+        // way: the file moves now and it counts after a restart. More mods can be added here once they are built for it.
+        private static readonly string[] LiveSafe = { "Voidcons" };
+
+        private static bool IsLiveSafe(string fileName)
+        {
+            string bare = System.IO.Path.GetFileNameWithoutExtension(fileName);
+            foreach (string id in LiveSafe)
+                if (bare.Equals(id, StringComparison.OrdinalIgnoreCase) || bare.StartsWith(id + "-", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        // Starts or stops the mod right now. Returns null when it could not (then the change counts after a restart),
+        // "" when it worked, or a warning text when it worked but something needs the player's attention.
+        private static string ApplyLive(ModFile m, string newPath, bool on)
+        {
+            try
+            {
+                if (on)
+                {
+                    // Load the file like MelonLoader does at start-up, then register it (this runs its OnInitializeMelon, which
+                    // starts with the mod's own dependency check, and then its OnUpdate every frame).
+                    MelonAssembly asm = MelonAssembly.LoadMelonAssembly(newPath, true);
+                    if (asm == null)
+                        return null;
+                    MelonBase.RegisterSorted(asm.LoadedMelons);
+                    // If the mod's start-up failed, MelonLoader has already unregistered it again: check, and don't claim success.
+                    bool running = false;
+                    foreach (MelonBase melon in MelonBase.RegisteredMelons)
+                    {
+                        string loc = null;
+                        try { loc = melon.MelonAssembly.Location; } catch { }
+                        if (loc != null && System.IO.Path.GetFileName(loc).Equals(m.FileName, StringComparison.OrdinalIgnoreCase))
+                            running = true;
+                    }
+                    if (!running)
+                    {
+                        MelonLogger.Warning("[ModMenu] " + m.FileName + " did not start right away (see the lines above); it counts after a restart.");
+                        return null;
+                    }
+                    onAtStart.Add(m.FileName);   // no restart needed for this one
+                    return "";
+                }
+                // OFF: unregister every melon that came from this file (calls its OnDeinitializeMelon and removes its Harmony patches).
+                bool any = false;
+                foreach (MelonBase melon in new List<MelonBase>(MelonBase.RegisteredMelons))
+                {
+                    string loc = null;
+                    try { loc = melon.MelonAssembly.Location; } catch { }
+                    if (loc != null && System.IO.Path.GetFileName(loc).Equals(m.FileName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        melon.Unregister("switched off in the Mod Menu", false);
+                        any = true;
+                    }
+                }
+                if (!any)
+                    return null; // it wasn't loaded: nothing to stop (the file move is all there is)
+                onAtStart.Remove(m.FileName);
+                return "";
+            }
+            catch (Exception e)
+            {
+                MelonLogger.Warning("[ModMenu] Couldn't " + (on ? "start " : "stop ") + m.FileName + " right away (" + e.Message + "); it counts after a restart.");
+                return null;
             }
         }
 

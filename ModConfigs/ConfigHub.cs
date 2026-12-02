@@ -76,6 +76,19 @@ namespace ModConfigs
                 throw new ArgumentException("ConfigHub.Register needs a name and a build method");
             Entries.RemoveAll(new Predicate<Entry>(new SameName(name).Matches)); // registering again replaces the old page
             Entries.Add(new Entry { Name = name, Version = version ?? "", Build = build, VoidMod = voidMod, PrefsCategory = prefsCategory ?? name });
+            HubPanel.LaterCollect(); // a mod switched on while the panel is open: its page shows up in the list (does nothing when closed)
+        }
+
+        // Removes a registered page (and its RESET method). A mod calls this when it is switched off while the game runs
+        // (from OnDeinitializeMelon), so its page doesn't stay in MOD CONFIGS pointing at code that is no longer running.
+        // The open panel's mod list is collected again on the next frame.
+        public static void Unregister(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return;
+            Entries.RemoveAll(new Predicate<Entry>(new SameName(name).Matches));
+            Resets.Remove(name);
+            HubPanel.LaterCollect();
         }
 
         // (1.1.0) Gives the page called "name" a RESET TO DEFAULTS button that runs "reset". null removes it again.

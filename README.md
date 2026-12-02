@@ -8,7 +8,7 @@ Mods for **FNAF Online Multiplayer** by Brian_mpz, made by Voidmaster01, for [Me
 |---|---|
 | **ModConfigs** | Adds a **MOD CONFIGS** row to the home screen menu: one in-game place for the settings of all your mods. Other mods can add their own page, every mod's MelonPreferences settings get an automatic page, and mods that keep their settings in their own file (.ini .cfg .json .toml .yaml .xml ...) get one too. Search box and RESET TO DEFAULTS. Built-in **Key Binds** page: change the game's keys, play with an **Xbox / PlayStation / other controller**, and a **DANGER ZONE** to clear your save on purpose (typed phrase, countdown; a full wipe with no undo). Built-in **Sounds** page: the game's sounds are grouped by kind (Music, Voices & phone, Jumpscares & screams, Animatronics, Ambience...), each group has a "whole group" volume slider and every sound has its own (0-200 %), and **sound packs** replace any sound with your own WAV files, and a **sound log** writes down every sound that plays with the time and the role you are on (make a pack, export the original sounds, share a pack as a zipped folder). It also turns off the game's easy-to-trigger *Hold D to clear Save Data*. A built-in **Features** page has an **ON / OFF switch for each section** (key binds, controller, Esc, sound volumes, sound packs, config-file pages) that works at once, with no restart. |
 | **Voidcons** | Your own **player icon**, shown in the backer-icon spot on the character select screen. Pick any picture in the game, move and crop it into a small round icon, and other Voidcons players see it. Icons are kept tiny (about 10 KB) and only sent once per player, to keep network traffic low. Needs ModConfigs. |
-| **ModMenu** | A **MODS** button on the home screen (under WHAT'S NEW): switch mods on and off, and **install and update approved mods** in game. Needs ModConfigs 1.1.0. |
+| **ModMenu** | A **MODS** button on the home screen (under WHAT'S NEW): switch mods on and off (Voidcons starts and stops at once, other mods after a restart), and **install and update approved mods** in game, with a **REFRESH THE MOD LIST** button. Needs ModConfigs 1.1.0. |
 
 ## Installing (players): pick your mods
 
@@ -28,6 +28,11 @@ New downloads are named after the mod, its version and the game build they were 
 2. Put the `.dll` files you picked in the game's `Mods` folder.
 3. Start the game. With ModConfigs, **MOD CONFIGS** is in the home screen menu (key binds and controller: its
    **Key Binds** page; sound volumes and sound packs: its **Sounds** page). With ModMenu, the **MODS** button sits under WHAT'S NEW.
+
+**Dependency checker.** Every VOIDMOD checks what it needs before it starts. If a mod needs another one (Voidcons and
+ModMenu need ModConfigs 1.1.0 or newer), the checker switches it on, downloads it from the approved list (checked against
+its fingerprint) or updates it, and tells you on the home screen to restart the game. Until everything it needs is there,
+the mod stays completely off, so it can never break your game half-loaded.
 
 **Already using ModMenu?** It installs and updates the other mods for you: **MODS -> GET MODS**.
 
