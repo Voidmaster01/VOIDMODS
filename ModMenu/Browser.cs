@@ -255,8 +255,10 @@ namespace ModMenu
             }
 
             page.Header("Get mods");
-            page.Label("Only mods Voidmaster01 has checked are listed. Every download is checked against the approved " +
-                "file's fingerprint, and older copies are kept in UserData\\ModMenu\\Backups.", 18).color = UiKit.DimText;
+            // Voidmaster01 wants players to know this: nothing gets into the list without being tested and approved by him.
+            page.Label("Every mod in this list has been TESTED and APPROVED by Voidmaster01 before it was added. Every download is " +
+                "checked against the approved file's fingerprint, so you only ever get exactly the file that was tested. " +
+                "Older copies are kept in UserData\\ModMenu\\Backups.", 18).color = UiKit.DimText;
             if (st.Test)
                 page.Label("TEST LIST in use: UserData\\ModMenu\\registry-test.json (delete it to use the real list).", 18).color = UiKit.Purple;
             var updates = new List<ListedMod>();

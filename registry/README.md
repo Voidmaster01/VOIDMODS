@@ -1,12 +1,14 @@
 # The approved mod list (`mods.json`)
 
 The Mod Menu's **GET MODS** downloads this file from the `main` branch on GitHub and lists every mod in it.
-Only mods Voidmaster01 has checked go in here.
+**Every mod in this list has been tested and approved by Voidmaster01.** Nothing goes in here without that, and the
+Mod Menu tells players so on the GET MODS page.
 
 ## Adding or updating a mod
 
 1. A modder fills in **Issues → New issue → Submit a mod**, or you release one of your own mods.
-2. Check the mod (and its source code).
+2. Check the mod (and its source code), **test it in the game**, and only then approve it. (The list promises players
+   that every mod in it was tested and approved.)
 3. Run, from the repo folder:
    ```
    pwsh -NoProfile -File tools\add-mod.ps1 -Url <direct .dll link> -About "one line" -Page <repo or release page>

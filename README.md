@@ -6,7 +6,7 @@ Mods for **FNAF Online Multiplayer** by Brian_mpz, made by Voidmaster01, for [Me
 
 | Mod | What it does |
 |---|---|
-| **ModConfigs** | Adds a **MOD CONFIGS** row to the home screen menu: one in-game place for the settings of all your mods. Other mods can add their own page, every mod's MelonPreferences settings get an automatic page, and mods that keep their settings in their own file (.ini .cfg .json .toml .yaml .xml ...) get one too. Search box and RESET TO DEFAULTS. Built-in **Key Binds** page: change the game's keys, play with an **Xbox / PlayStation / other controller**, and a **DANGER ZONE** to clear your save on purpose (typed phrase, countdown; a full wipe with no undo). Built-in **Sounds** page: the game's sounds are grouped by kind (Music, Voices & phone, Jumpscares & screams, Animatronics, Ambience...), each group has a "whole group" volume slider and every sound has its own (0-200 %), and **sound packs** replace any sound with your own WAV files, and a **sound log** writes down every sound that plays with the time and the role you are on (make a pack, export the original sounds, share a pack as a zipped folder). It also turns off the game's easy-to-trigger *Hold D to clear Save Data*. |
+| **ModConfigs** | Adds a **MOD CONFIGS** row to the home screen menu: one in-game place for the settings of all your mods. Other mods can add their own page, every mod's MelonPreferences settings get an automatic page, and mods that keep their settings in their own file (.ini .cfg .json .toml .yaml .xml ...) get one too. Search box and RESET TO DEFAULTS. Built-in **Key Binds** page: change the game's keys, play with an **Xbox / PlayStation / other controller**, and a **DANGER ZONE** to clear your save on purpose (typed phrase, countdown; a full wipe with no undo). Built-in **Sounds** page: the game's sounds are grouped by kind (Music, Voices & phone, Jumpscares & screams, Animatronics, Ambience...), each group has a "whole group" volume slider and every sound has its own (0-200 %), and **sound packs** replace any sound with your own WAV files, and a **sound log** writes down every sound that plays with the time and the role you are on (make a pack, export the original sounds, share a pack as a zipped folder). It also turns off the game's easy-to-trigger *Hold D to clear Save Data*. A built-in **Features** page has an **ON / OFF switch for each section** (key binds, controller, Esc, sound volumes, sound packs, config-file pages) that works at once, with no restart. |
 | **Voidcons** | Your own **player icon**, shown in the backer-icon spot on the character select screen. Pick any picture in the game, move and crop it into a small round icon, and other Voidcons players see it. Icons are kept tiny (about 10 KB) and only sent once per player, to keep network traffic low. Needs ModConfigs. |
 | **ModMenu** | A **MODS** button on the home screen (under WHAT'S NEW): switch mods on and off, and **install and update approved mods** in game. Needs ModConfigs 1.1.0. |
 
@@ -86,9 +86,14 @@ dropdown for an enum, color picker for a Color, slider for a value with a range.
 ## Getting your mod into the Mod Menu
 
 Open **[Issues -> New issue -> Submit a mod](../../issues/new?template=submit-mod.yml)** with a direct link to your
-release `.dll`. Voidmaster01 checks every mod by hand (public source code makes that much faster) and then adds it to
-`registry/mods.json`. The Mod Menu installs only the exact approved file, checked by its SHA-256 fingerprint, so each new
-version needs a new submission. How the list works: [registry/README.md](registry/README.md).
+release `.dll`. Voidmaster01 checks every mod by hand (public source code makes that much faster), **tests it in the
+game**, and only then **approves** it and adds it to `registry/mods.json`. The Mod Menu installs only the exact
+approved file, checked by its SHA-256 fingerprint, so each new version needs a new submission.
+How the list works: [registry/README.md](registry/README.md).
+
+> **Every mod in the Mod Menu's list (GET MODS) has been tested and approved by Voidmaster01.** Nothing is added
+> without that, and the Mod Menu refuses any file that is not the exact one that was approved. A mod you download from
+> somewhere else is not covered by this: mods run with full access to your PC, so only install what you trust.
 
 ## Beta testers
 
