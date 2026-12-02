@@ -136,8 +136,12 @@ $list.mods = @($mods | Sort-Object id)
 # ConvertTo-Json: -Depth 5 so nested lists are written out in full; the file is saved as UTF-8 without a BOM.
 [IO.File]::WriteAllText($listPath, ($list | ConvertTo-Json -Depth 5) + "`n", [Text.UTF8Encoding]::new($false))
 
+# ---- 5. Remember what this approved file can do, so check-updates.ps1 can tell what a later version adds ----
+. (Join-Path $PSScriptRoot 'lib/ModScan.ps1')    # the dot loads the functions from that file
+Save-ModFootprint -RegistryDir (Join-Path $repo 'registry') -Scan (Get-ModScan -Path $dll) -Id $entry.id -Sha256 $sha
+
 Remove-Item -Recurse -Force $tmp   # our own temporary folder from step 1
 Write-Output ''
 Write-Output $(if ($old.Count) { "UPDATED $($entry.id): $($old[0].version) -> $($entry.version)" } else { "ADDED $($entry.id) $($entry.version)" })
 [pscustomobject]$entry | Format-List | Out-String | Write-Output
-Write-Output "Now commit registry\mods.json and push it."
+Write-Output "Now commit registry\mods.json and registry\footprints\$($entry.id).json and push them."

@@ -1,0 +1,24 @@
+# Daily check for new versions of the mods in registry/mods.json (see tools/check-updates.ps1).
+# It runs on a fresh GitHub machine that is thrown away afterwards. REPORT ONLY: it may read the repository but
+# not change it (permissions below). A run turns red, and GitHub mails the owner, when something needs a look.
+name: Check mod updates
+
+on:
+  schedule:
+    - cron: "17 11 * * *"      # every day at 11:17 UTC (7:17 AM Eastern in summer, 6:17 in winter)
+  workflow_dispatch:            # adds a "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4          # copies the repository onto the machine
+      - name: Look for new mod versions and scan them
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./tools/check-updates.ps1

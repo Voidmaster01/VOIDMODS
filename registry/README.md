@@ -25,6 +25,19 @@ Right now the list points at the **Beta** releases (`ModConfigs-Beta`, `ModMenu-
 names contain the version. Replacing a Beta release therefore breaks both the link and the fingerprint: run step 3 with
 the new link and push, as part of every release.
 
+## Automatic update check
+
+`tools\check-updates.ps1` runs every day on GitHub (**Actions → Check mod updates**, also startable by hand). For each
+listed mod it looks for a higher version in the same repository, downloads it onto GitHub's throw-away machine, and
+**reads** it (it is never run). An update **passes** only when it adds nothing that matters for safety compared with the
+approved file (new file / program / network / Windows calls, new native imports, new web addresses, new embedded files,
+new needed mods, another author, name or game build). Anything else, and any error, is **held** and the run turns red.
+
+- `footprints\<id>.json` records what each approved file can do. `add-mod.ps1` writes it; commit it with `mods.json`.
+- The daily run is **report only**: it never changes this list. `-Publish` (by hand) writes passing updates into it.
+- A pass is not proof. A mod that was already allowed to use files or the network could use them differently without a
+  new line, and nobody has tried the update in the game. GitHub also pauses daily runs after 60 days without activity.
+
 ## Fields
 
 | field | meaning |
