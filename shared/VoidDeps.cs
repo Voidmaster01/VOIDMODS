@@ -69,7 +69,29 @@ namespace VoidShared
         private static State state = State.Idle;
 
         // Where each needed mod is.
-        private enum Where { Ok, Old, Disabled, NotLoaded, Missing }
+        // Fixed = another VOIDMOD in this same game session just set it up (it loads after a restart).
+        private enum Where { Ok, Old, Disabled, NotLoaded, Missing, Fixed }
+
+        // Every VOIDMOD has its own copy of this class, so they can't share a variable. A named Mutex is a Windows
+        // object any copy can look up by name, so it is used as a flag: "this session, <id> was installed or switched on".
+        // The handles are kept in this list and never released, so the flag stays until the game closes.
+        private static readonly List<Mutex> fixedFlags = new List<Mutex>();
+        private static string FlagName(string id) { return "VoidmodsDepFixed_" + id; }
+        private static void MarkFixed(string id)
+        {
+            try { fixedFlags.Add(new Mutex(false, FlagName(id))); } catch (Exception) { }
+        }
+        private static bool IsFixed(string id)
+        {
+            try
+            {
+                Mutex m;
+                if (!Mutex.TryOpenExisting(FlagName(id), out m)) return false;
+                m.Dispose();
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
 
         private static string self = "this mod";
         private static Need[] needs = new Need[0];
@@ -187,6 +209,11 @@ namespace VoidShared
             // 2. Not loaded: where is its file?
             if (FindFile(ModsDir, n.Id, ".dll") != null)
             {
+                if (IsFixed(n.Id))
+                {
+                    detail = "set up a moment ago, it loads after a restart";
+                    return Where.Fixed;
+                }
                 detail = "its file is in the Mods folder but it is not loaded";
                 return Where.NotLoaded;
             }
@@ -257,7 +284,11 @@ namespace VoidShared
                     if (w == Where.Ok) continue;
                     try
                     {
-                        if (w == Where.Disabled)
+                        if (w == Where.Fixed)
+                        {
+                            done.Add(n.Id + " was set up a moment ago by another VOIDMOD");
+                        }
+                        else if (w == Where.Disabled)
                         {
                             SwitchOn(n);
                             done.Add(n.Id + " was switched OFF, so it was switched ON again");
@@ -355,6 +386,7 @@ namespace VoidShared
                     if (File.Exists(dest))
                         throw new InvalidOperationException(name + " already exists in Mods");
                     File.Move(off, dest);
+                    MarkFixed(n.Id);
                     MelonLogger.Msg("[VoidDeps] Switched " + n.Id + " ON: " + dest);
                 }
                 finally { gate.ReleaseMutex(); }
@@ -376,6 +408,8 @@ namespace VoidShared
                 try
                 {
                     // Another VOIDMOD may have installed it while we downloaded: then there is nothing left to do.
+                    if (IsFixed(e.Id))
+                        return;
                     string existing = FindFile(ModsDir, e.Id, ".dll");
                     if (existing != null && !replaceOld)
                         return;
@@ -402,6 +436,7 @@ namespace VoidShared
                         if (File.Exists(temp)) File.Delete(temp); // our own unfinished download
                         throw;
                     }
+                    MarkFixed(e.Id);
                     MelonLogger.Msg("[VoidDeps] Installed " + e.Id + " " + e.Version + " -> " + dest + (backup != null ? " (old copy: " + backup + ")" : ""));
                 }
                 finally { gate.ReleaseMutex(); }
@@ -521,7 +556,7 @@ namespace VoidShared
                 TextMeshProUGUI t = label.AddComponent<TextMeshProUGUI>();
                 if (anyText != null) t.font = anyText.font;
                 t.text = text;
-                t.fontSize = 26;
+                t.fontSize = 34;
                 t.color = new Color(0.78f, 0.55f, 1f, 1f);
                 t.alignment = TextAlignmentOptions.TopLeft;
                 RectTransform tr = label.GetComponent<RectTransform>();
