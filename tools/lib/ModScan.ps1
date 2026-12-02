@@ -38,6 +38,10 @@ $script:SensitiveTypes = @(
     '^HarmonyLib\.(AccessTools|Traverse)'
 )
 
+# A watch list can't name every powerful class, so EVERY outside type the DLL refers to is listed too ("type: X"),
+# except this short list of plainly harmless ones. A type the approved version never used therefore shows up as new.
+$script:HarmlessTypes = '^System\.(Object|String|Boolean|Byte|Char|Int16|Int32|Int64|UInt32|UInt64|Single|Double|Decimal|Math|MathF|Array|Enum|ValueType|Void|Nullable`1|DateTime|TimeSpan|Exception|ArgumentException|InvalidOperationException|IDisposable|StringComparison|StringComparer|Action(`\d+)?|Func`\d+|Predicate`1|Collections\..+|Linq\.Enumerable|Text\.StringBuilder)$|Attribute(\+\w+)?$'
+
 # Full name ("Namespace.Type", nested types as "Outer+Inner") of a type the DLL refers to.
 function Get-TypeName($md, $handle) {
     if ($handle.Kind -eq 'TypeReference') {
@@ -113,6 +117,23 @@ function Get-ModScan {
 
         # ---- other libraries it links to ----
         foreach ($h in $md.AssemblyReferences) { $null = $foot.Add('library: ' + (Format-Safe $md.GetString($md.GetAssemblyReference($h).Name))) }
+
+        # ---- every outside type it refers to ----
+        foreach ($h in $md.TypeReferences) {
+            $type = Get-TypeName $md ([Reflection.Metadata.EntityHandle]$h)
+            if ($type -cnotmatch $script:HarmlessTypes) { $null = $foot.Add('type: ' + (Format-Safe $type)) }
+        }
+
+        # ---- which functions it hooks with [HarmonyPatch(...)] (the target can be written as plain text) ----
+        foreach ($h in $md.CustomAttributes) {
+            $ca = $md.GetCustomAttribute($h)
+            if ($ca.Constructor.Kind -ne 'MemberReference') { continue }
+            $type = Get-TypeName $md $md.GetMemberReference([Reflection.Metadata.MemberReferenceHandle]$ca.Constructor).Parent
+            if ($type -cne 'HarmonyLib.HarmonyPatch') { continue }
+            # The attribute's bytes hold the target's names as text; everything unprintable becomes a space.
+            $target = ([Text.Encoding]::UTF8.GetString($md.GetBlobBytes($ca.Value)) -replace '[^\x21-\x7e]+', ' ') -replace ', Version=[^ ]+( Culture=[^ ]+)?( PublicKeyToken=[^ ]+)?', ''
+            $null = $foot.Add('patch: ' + (Format-Safe $target.Trim()))
+        }
 
         # ---- sensitive outside functions it calls ----
         foreach ($h in $md.MemberReferences) {

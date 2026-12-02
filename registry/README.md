@@ -29,9 +29,10 @@ the new link and push, as part of every release.
 
 `tools\check-updates.ps1` runs every day on GitHub (**Actions → Check mod updates**, also startable by hand). For each
 listed mod it looks for a higher version in the same repository, downloads it onto GitHub's throw-away machine, and
-**reads** it (it is never run). An update **passes** only when it adds nothing that matters for safety compared with the
-approved file (new file / program / network / Windows calls, new native imports, new web addresses, new embedded files,
-new needed mods, another author, name or game build). Anything else, and any error, is **held** and the run turns red.
+**reads** it (it is never run). An update **passes** only when the scan finds nothing new compared with the approved
+file: no new outside class, no new file / program / network / Windows call, native import, hook, web address or
+embedded file, no new needed mod, and the same author, name and game build. Anything else, and any error, is **held**,
+and the daily run stays red until it is dealt with.
 
 - `footprints\<id>.json` records what each approved file can do. `add-mod.ps1` writes it; commit it with `mods.json`.
 - The daily run is **report only**: it never changes this list. `-Publish` (by hand) writes passing updates into it.

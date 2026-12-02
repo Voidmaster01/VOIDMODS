@@ -121,7 +121,13 @@ $entry = [ordered]@{
     page     = $Page
 }
 
-# ---- 4. Write the list ----
+# ---- 4. Note what this approved file can do (before anything is written), for check-updates.ps1 ----
+. (Join-Path $PSScriptRoot 'lib/ModScan.ps1')    # the dot loads the functions from that file
+$scan = $null
+try { $scan = Get-ModScan -Path $dll }
+catch { Write-Output "WARNING: no footprint ($($_.Exception.Message)); every later update of this mod will be held." }
+
+# ---- 5. Write the list ----
 if (Test-Path $listPath) { $list = Get-Content $listPath -Raw | ConvertFrom-Json }
 else { New-Item -ItemType Directory -Force (Split-Path $listPath) | Out-Null; $list = [pscustomobject]@{ format = 1; mods = @() } }
 # Keep every other mod; an entry with the same id is replaced. The new entry keeps the old one's -About/-Page when
@@ -136,9 +142,7 @@ $list.mods = @($mods | Sort-Object id)
 # ConvertTo-Json: -Depth 5 so nested lists are written out in full; the file is saved as UTF-8 without a BOM.
 [IO.File]::WriteAllText($listPath, ($list | ConvertTo-Json -Depth 5) + "`n", [Text.UTF8Encoding]::new($false))
 
-# ---- 5. Remember what this approved file can do, so check-updates.ps1 can tell what a later version adds ----
-. (Join-Path $PSScriptRoot 'lib/ModScan.ps1')    # the dot loads the functions from that file
-Save-ModFootprint -RegistryDir (Join-Path $repo 'registry') -Scan (Get-ModScan -Path $dll) -Id $entry.id -Sha256 $sha
+if ($scan) { Save-ModFootprint -RegistryDir (Join-Path $repo 'registry') -Scan $scan -Id $entry.id -Sha256 $sha }
 
 Remove-Item -Recurse -Force $tmp   # our own temporary folder from step 1
 Write-Output ''
