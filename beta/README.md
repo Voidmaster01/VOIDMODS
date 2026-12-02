@@ -23,7 +23,7 @@ File names say the mod, its version and the game build it was made for:
   off until everything it needs is installed, switched on and new enough. The checker switches a mod that was turned off back
   on, or downloads / updates it from the approved list (checked against its fingerprint), and tells you on the home screen to
   restart the game. If it can't fix something it says exactly what, and the mod stays off, so it can't break your game.
-  (The approved list only has ModConfigs 1.0.0 so far, so for now a missing ModConfigs 1.2.0 must be installed by hand from the releases.)
+  The approved list now offers these beta builds, so the checker and the Mod Menu can install them for you.
 - **ModConfigs: Features page.** An ON / OFF switch for each section (key binds, controller, Esc, sound volumes, sound packs,
   config-file pages), working at once with no restart.
 - **ModMenu: Voidcons can be switched on and off in game without a restart** (Installed mods). **REFRESH THE MOD LIST** button at

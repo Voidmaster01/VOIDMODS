@@ -5,27 +5,41 @@
       "id": "ModConfigs",
       "name": "ModConfigs",
       "author": "Voidmaster01",
-      "version": "1.0.0",
-      "about": "The MOD CONFIGS settings hub on the home screen: every mod's settings in one place.",
-      "file": "ModConfigs.dll",
-      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/ModConfig/ModConfigs.dll",
-      "sha256": "5cc1981afdd9ddde2d464f8d0f6914cb00db7bc38b7f28414272d4f151c9e40a",
+      "version": "1.2.0",
+      "about": "The MOD CONFIGS settings hub on the home screen: every mod's settings in one place, with key binds, controller and sound pages. Beta, for FNAF Online 0.9.71 test 2.",
+      "file": "ModConfigs-1.2.0-FOMP0.9.71-test2.dll",
+      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/ModConfigs-Beta/ModConfigs-1.2.0-FOMP0.9.71-test2.dll",
+      "sha256": "c590efa33d7e58ab5c7540f179947d2f7b3418fbdcac249ab49fcb8f5d290157",
       "requires": [],
-      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModConfig"
+      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModConfigs-Beta"
+    },
+    {
+      "id": "ModMenu",
+      "name": "ModMenu",
+      "author": "Voidmaster01",
+      "version": "0.3.0",
+      "about": "The MODS button: switch installed mods on and off, get and update approved mods. Beta, for FNAF Online 0.9.71 test 2.",
+      "file": "ModMenu-0.3.0-FOMP0.9.71-test2.dll",
+      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/ModMenu-Beta/ModMenu-0.3.0-FOMP0.9.71-test2.dll",
+      "sha256": "05e460d4ab20b06fcd754a1442f541d49410be2d6e85898181913db5032127ed",
+      "requires": [
+        "ModConfigs"
+      ],
+      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModMenu-Beta"
     },
     {
       "id": "Voidcons",
       "name": "Voidcons",
       "author": "Voidmaster01",
-      "version": "1.0.0",
-      "about": "Your own round HD player icon, picked and cropped in game.",
-      "file": "Voidcons.dll",
-      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/Voidcons/Voidcons.dll",
-      "sha256": "9818aba1adab7193dde24996b74da14496af50522d71da13d64f88d411023677",
+      "version": "1.2.0",
+      "about": "Your own round player icon, picked and cropped in game. Beta, for FNAF Online 0.9.71 test 2; icons show between players on 1.1.0 or newer.",
+      "file": "Voidcons-1.2.0-FOMP0.9.71-test2.dll",
+      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/Voidcons-Beta/Voidcons-1.2.0-FOMP0.9.71-test2.dll",
+      "sha256": "ac14dc96a815ec749911d8ad4437156be1c5cc25839fb32251b753bb098c6154",
       "requires": [
         "ModConfigs"
       ],
-      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/Voidcons"
+      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/Voidcons-Beta"
     }
   ]
 }
