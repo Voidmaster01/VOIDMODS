@@ -87,8 +87,17 @@ namespace ModMenu
             return new ModFile
             {
                 Path = path, FileName = fileName, Title = title, On = on,
-                Protected = bare.Equals("ModConfigs", StringComparison.OrdinalIgnoreCase) || bare.Equals("ModMenu", StringComparison.OrdinalIgnoreCase),
+                // Versioned file names too: "ModConfigs-1.2.0-FOMP0.9.71-test2" (the plain-name check alone missed those).
+                Protected = IsNamed(bare, "ModConfigs") || IsNamed(bare, "ModMenu"),
             };
+        }
+
+        // Is this file name (without .dll) the mod "id": "Id" or "Id-<digit>..." (a versioned name)?
+        private static bool IsNamed(string bare, string id)
+        {
+            if (bare.Equals(id, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return bare.Length > id.Length + 1 && bare.StartsWith(id + "-", StringComparison.OrdinalIgnoreCase) && char.IsDigit(bare[id.Length + 1]);
         }
 
         // File name -> "Name version by Author" for every mod MelonLoader loaded this session.

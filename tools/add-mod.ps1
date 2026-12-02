@@ -54,7 +54,7 @@ Invoke-WebRequest -Uri $Url -OutFile $dll -UseBasicParsing
 # ---- 2. Fingerprint ----
 $sha = (Get-FileHash -Algorithm SHA256 $dll).Hash.ToLowerInvariant()
 
-# ---- 3. Read [MelonInfo] and [MelonAdditionalDependencies] from the metadata ----
+# ---- 3. Read [MelonInfo] and [MelonAdditionalDependencies] / [MelonOptionalDependencies] from the metadata ----
 # An attribute's arguments are stored as a "blob" of bytes: 01 00 (a marker), then each argument. A text argument is
 # its length followed by its UTF-8 bytes (length FF = no text / null). This function reads one such text at $pos
 # ([ref] lets the function move the caller's position forward).
@@ -90,10 +90,11 @@ try {
                 $null = Read-SerString $blob ([ref]$pos)
                 $info = [pscustomobject]@{ Name = (Read-SerString $blob ([ref]$pos)); Version = (Read-SerString $blob ([ref]$pos)); Author = (Read-SerString $blob ([ref]$pos)) }
             }
-            'MelonAdditionalDependenciesAttribute' {
-                # params string[]: a 4-byte count, then that many texts.
+            { $_ -eq 'MelonAdditionalDependenciesAttribute' -or $_ -eq 'MelonOptionalDependenciesAttribute' } {
+                # Both kinds count as "needs": VOIDMODS declare theirs as OPTIONAL since the dependency checker (shared\VoidDeps.cs)
+                # takes over; an older mod may still use the hard kind. params string[]: a 4-byte count, then that many texts.
                 $count = [BitConverter]::ToInt32($blob, $pos); $pos += 4
-                $deps = @(for ($i = 0; $i -lt $count; $i++) { Read-SerString $blob ([ref]$pos) })
+                $deps = @($deps) + @(for ($i = 0; $i -lt $count; $i++) { Read-SerString $blob ([ref]$pos) })
             }
             'MelonGameAttribute' { $null = Read-SerString $blob ([ref]$pos); $game = Read-SerString $blob ([ref]$pos) }
         }

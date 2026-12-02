@@ -1,4 +1,4 @@
-// ModMenuMod.cs - ModMenu (v0.2.2), a VOIDMOD for FNAF Online Multiplayer: switching mods on and off, and
+// ModMenuMod.cs - ModMenu (v0.3.0), a VOIDMOD for FNAF Online Multiplayer: switching mods on and off, and
 // finding, installing and updating approved mods.
 //
 // WHAT IT DOES
@@ -25,7 +25,7 @@ using System;
 using MelonLoader;
 using ModConfigs;
 
-[assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.2.2", "Voidmaster01")]
+[assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.3.0", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
 // ModMenu needs ModConfigs 1.1.0 or newer. The DEPENDENCY CHECKER (shared\VoidDeps.cs) makes sure of it: "optional" loads
 // ModConfigs first when it is there but doesn't stop ModMenu from loading when it is missing (so the checker can fix that),

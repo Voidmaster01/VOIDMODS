@@ -93,6 +93,19 @@ namespace VoidShared
             catch (Exception) { return false; }
         }
 
+        // The mods MelonLoader has registered, COPIED on the main thread (Begin and Tick). Evaluate reads this copy, never
+        // MelonLoader's own list, because Evaluate also runs on the background thread (Fix) and MelonLoader's list can
+        // change while mods are still being registered (walking it from another thread could throw).
+        private sealed class Loaded { public string Name, Version; }
+        private static Loaded[] snap = new Loaded[0];
+        private static void RefreshSnapshot()
+        {
+            var l = new List<Loaded>();
+            foreach (MelonBase m in MelonBase.RegisteredMelons)
+                l.Add(new Loaded { Name = m.Info.Name, Version = m.Info.Version });
+            snap = l.ToArray(); // replacing the whole array in one step is safe for a reader on another thread
+        }
+
         private static string self = "this mod";
         private static Need[] needs = new Need[0];
         private static float waitUntil;                         // while Waiting: when to stop waiting for a mod to load
@@ -119,6 +132,7 @@ namespace VoidShared
             needs = required ?? new Need[0];
             try
             {
+                RefreshSnapshot();
                 var problems = new List<string>();
                 bool pending = false;
                 foreach (Need n in needs)
@@ -164,6 +178,7 @@ namespace VoidShared
             try { WebFetch.Tick(); } catch (Exception) { }
             if (state == State.Waiting)
             {
+                RefreshSnapshot();
                 var again = new List<string>();
                 bool stillPending = false;
                 foreach (Need n in needs)
@@ -197,13 +212,13 @@ namespace VoidShared
         {
             detail = "";
             // 1. Loaded this session? (MelonLoader's own list.)
-            foreach (MelonBase m in MelonBase.RegisteredMelons)
+            foreach (Loaded m in snap)
             {
-                if (!string.Equals(m.Info.Name, n.Id, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(m.Name, n.Id, StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (n.MinVersion.Length == 0 || Compare(m.Info.Version, n.MinVersion) >= 0)
+                if (n.MinVersion.Length == 0 || Compare(m.Version, n.MinVersion) >= 0)
                     return Where.Ok;
-                detail = "loaded version " + m.Info.Version + ", needs " + n.MinVersion + " or newer";
+                detail = "loaded version " + m.Version + ", needs " + n.MinVersion + " or newer";
                 return Where.Old;
             }
             // 2. Not loaded: where is its file?
@@ -270,7 +285,8 @@ namespace VoidShared
         // Everything that is not OK gets fixed or reported. Files are only touched after their fingerprint was checked.
         private static void Fix()
         {
-            // No Unity calls in here (background thread): MelonBase.RegisteredMelons is a plain list, so reading it is fine.
+            // No Unity calls in here (background thread), and no MelonLoader lists either: Evaluate reads the copy (snap)
+            // that the main thread made.
             var done = new List<string>();     // what we did, for the notice
             var failed = new List<string>();   // what we could not do
             List<ListEntry> list = null;

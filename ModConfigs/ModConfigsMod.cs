@@ -1,4 +1,4 @@
-// ModConfigsMod.cs - ModConfigs (v1.1.0), a VOIDMOD for FNAF Online Multiplayer: the shared MOD CONFIGS hub.
+// ModConfigsMod.cs - ModConfigs (v1.2.0), a VOIDMOD for FNAF Online Multiplayer: the shared MOD CONFIGS hub.
 //
 // WHAT IT DOES
 //   Adds a "MOD CONFIGS" row to the game's home screen menu. It opens one panel where players change the
@@ -38,7 +38,7 @@
 
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(ModConfigs.ModConfigsMod), "ModConfigs", "1.1.0", "Voidmaster01")]
+[assembly: MelonInfo(typeof(ModConfigs.ModConfigsMod), "ModConfigs", "1.2.0", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
 
 namespace ModConfigs

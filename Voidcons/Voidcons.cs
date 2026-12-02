@@ -1,4 +1,4 @@
-// Voidcons.cs - source code of the Voidcons mod (v1.1.0) for FNAF Online Multiplayer.
+// Voidcons.cs - source code of the Voidcons mod (v1.2.0) for FNAF Online Multiplayer.
 //
 // WHAT IT DOES
 //   Lets every player show their OWN picture as their player icon on the character select screen, in the
@@ -63,7 +63,7 @@ using Unity.Netcode;
 using UnityEngine;
 
 // Labels for MelonLoader: the main class, name, version, author, and the game this mod is for.
-[assembly: MelonInfo(typeof(Voidcons.VoidconsMod), "Voidcons", "1.1.0", "Voidmaster01")]
+[assembly: MelonInfo(typeof(Voidcons.VoidconsMod), "Voidcons", "1.2.0", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
 // Voidcons needs ModConfigs 1.1.0 or newer. The DEPENDENCY CHECKER (shared\VoidDeps.cs) makes sure of it: it loads ModConfigs
 // first when it is there ("optional" = MelonLoader doesn't refuse Voidcons when it is missing, so the checker can run and fix
@@ -204,7 +204,7 @@ namespace Voidcons
             LoggerInstance.Msg(LoadOwnIcon());
             // Our page in MOD CONFIGS. true = it's a VOIDMOD (logo in the list); "Voidcons" = our MelonPreferences
             // category, which this page already shows, so the hub doesn't add an automatic page for it too.
-            ConfigHub.Register("Voidcons", "1.1.0", new Action<ConfigPage>(VoidconsPage.Build), true, "Voidcons");
+            ConfigHub.Register("Voidcons", "1.2.0", new Action<ConfigPage>(VoidconsPage.Build), true, "Voidcons");
             HarmonyInstance.PatchAll(typeof(VoidconsMod).Assembly); // the patches at the bottom of this file, only now
         }
 

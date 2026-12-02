@@ -103,7 +103,7 @@ How the list works: [registry/README.md](registry/README.md).
 ## Beta testers
 
 Want to try the next versions early? The test builds and how to install them are in [beta/](beta/README.md)
-(on the `modconfigs-1.1-modmenu` branch). Bug reports are very welcome.
+(from the `main` branch). Bug reports are very welcome.
 
 ## Repo layout
 
