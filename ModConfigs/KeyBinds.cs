@@ -3,6 +3,9 @@
 // ModConfigs' own built-in "Key Binds" page, together with the CONTROLLER settings (Controller.cs) and the DANGER ZONE
 // (DangerZone.cs). The Mod Menu mod only has a button that opens this page (Voidmaster01's decision: settings live in
 // ModConfigs). Binding is done here on the home screen, never during a night (Voidmaster01's decision).
+// The keyboard remapping and the added keys can be switched off at any time on the Features page (Features.cs, no
+// restart): the three patches at the bottom then do nothing and the game keeps its own keys; a controller then presses
+// the game's own keys (PressKey). The chosen keys stay saved.
 //
 // WHAT IT DOES
 //   Every crew role has TWO sections (Voidmaster01's design): MONITOR DOWN and MONITOR UP, each listing the keys that

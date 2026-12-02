@@ -1,5 +1,7 @@
 // SoundPacks.cs - part of ModConfigs (new in 1.1.0): SOUND PACKS. Players replace any game sound with their own WAV
 // file, and share their sounds as a folder (Voidmaster01's request: "an easy resource pack set up").
+// It can be switched off at any time on the Features page (Features.cs, no restart): the game's own sounds play again
+// and the packs and their ticks stay saved.
 //
 // HOW A PLAYER USES IT  (MOD CONFIGS -> Sounds -> "Sound packs")
 //   - A pack is a folder in <game>\UserData\ModConfigs\SoundPacks\. Inside: WAV files named after the sound they

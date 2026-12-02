@@ -344,6 +344,16 @@ namespace ModConfigs
             laterList |= list;
         }
 
+        // Asks for the mod list to be COLLECTED again (which pages exist) on the next frame, then shown again. Used by
+        // the Features page: switching "Pages for config files" on or off must add or remove those pages in the list
+        // while the panel is open (CollectItems otherwise only runs when the panel opens).
+        private static bool laterCollect;
+        internal static void LaterCollect()
+        {
+            laterCollect = true;
+            Later(true, true);
+        }
+
         // The same as Later(false, true): used when a dropdown or color picker folds open or shut, and by
         // ConfigHub.Refresh, so the page stays where it was.
         internal static void RebuildKeepScroll()
@@ -358,6 +368,12 @@ namespace ModConfigs
                 return;
             bool list = laterList, keep = laterKeepScroll;
             laterPage = laterList = false;
+            if (laterCollect)
+            {
+                laterCollect = false;
+                if (IsOpen)
+                    CollectItems(); // the page that was selected may be gone now (Rebuild below then shows an empty page)
+            }
             if (list)
                 ShowList();
             Rebuild(keep);

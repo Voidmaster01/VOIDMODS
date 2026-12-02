@@ -1,6 +1,8 @@
 // EscapeKey.cs - part of ModConfigs (new in 1.1.0): makes Esc (and the controller's Start / Options button, see
 // StartButton) "go back" instead of opening the game's Settings when there is something to go back from
 // (Voidmaster01's request).
+// It can be switched off at any time on the Features page (Features.cs, no restart): then Esc belongs to the game again
+// (it opens Settings as usual, and no longer closes MOD CONFIGS: use its BACK button).
 //
 // WHAT IT DOES
 //   Esc normally opens the game's Settings window. With ModConfigs it first goes back one step:

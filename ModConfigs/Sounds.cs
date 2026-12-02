@@ -1,5 +1,7 @@
 // Sounds.cs - part of ModConfigs (new in 1.1.0): the built-in "Sounds" page, where EVERY sound in the game has its own
 // volume slider (Voidmaster01's request: the game's own Music / SFX sliders lump everything together).
+// It can be switched off at any time on the Features page (Features.cs, no restart): every sound then plays as the game
+// made it and the game's own Music / SFX sliders come back; the slider settings stay saved.
 //
 // WHAT IT DOES
 //   - MOD CONFIGS -> Sounds lists every sound the game has, sorted into groups by KIND of sound (Music, Voices &

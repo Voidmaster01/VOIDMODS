@@ -130,7 +130,7 @@ namespace ModConfigs
                     if (s == keyBinds) KeyBinds.FeatureChanged();
                     else if (s == sounds) Sounds.FeatureChanged();
                     else if (s == packs) SoundPacks.NeedRefresh = true; // Refresh puts the pack sounds in, or the game's back
-                    else if (s == fileConfigs) { FileConfigs.Flush(); HubPanel.Later(true, true); } // save waiting changes, rebuild the mod list
+                    else if (s == fileConfigs) { FileConfigs.Flush(); HubPanel.LaterCollect(); } // save waiting changes, collect the pages again and redraw the mod list
                 }
                 catch (Exception e)
                 {
