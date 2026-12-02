@@ -364,6 +364,8 @@ namespace ModConfigs
         // the sound mostly just crackles.
         public static float Effective(string clip)
         {
+            if (!Features.SoundsOn) // section switched off (Features.cs): every sound as the game made it; the sliders' values stay saved
+                return 1f;
             Entry e;
             float group = entries.TryGetValue(clip, out e) ? GroupVolume(e.Group) : 1f;
             return Mathf.Clamp(Volume(clip) * group, 0f, 2f);
@@ -572,11 +574,22 @@ namespace ModConfigs
         {
             if (slider == null)
                 return;
-            if (hideGameSliders && slider.value < slider.maxValue)
+            // Hidden only while the section is on AND the hide setting is on. Switched off: the sliders come back (at full,
+            // because the old value was overwritten while they were hidden), and nothing forces them to full any more.
+            bool hide = hideGameSliders && Features.SoundsOn;
+            if (hide && slider.value < slider.maxValue)
                 slider.value = slider.maxValue; // runs the game's own SetMusicVolume / SetSFXVolume, which also saves it
             GameObject row = RowOf(slider);
-            if (row.activeSelf == hideGameSliders)
-                row.SetActive(!hideGameSliders);
+            if (row.activeSelf == hide)
+                row.SetActive(!hide);
+        }
+
+        // Features.Tick calls this when the Sound volumes switch changes: bring every sound to its new volume (the
+        // chosen one, or 100 % when off) and look at the Settings sliders again right away.
+        internal static void FeatureChanged()
+        {
+            applyAt = 0f;
+            nextScan = 0f;
         }
 
         // The slider's row: its parent when that parent holds only this one slider (slider + its label), else the
@@ -593,6 +606,7 @@ namespace ModConfigs
         public static void BuildPage(ConfigPage page)
         {
             page.Header("Sounds");
+            Features.Notice(page, Features.SoundsOn, "every sound plays as the game made it and the game's Music / SFX sliders are back.");
             page.Label("Every sound has its own volume: 0 % is silent, 100 % is how the game made it, 200 % is twice as loud. "
                 + "Changes apply right away, also to sounds that are playing. The game's Master and Voice Chat sliders (Settings) "
                 + "still work on top of these. RESET TO DEFAULTS puts every sound back to 100 %.", 18).color = UiKit.DimText;

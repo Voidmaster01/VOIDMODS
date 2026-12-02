@@ -33,6 +33,7 @@
 //   Sounds.cs: the built-in "Sounds" page, one volume slider for every sound in the game
 //   SoundPacks.cs: sound packs (folders of WAV files that replace game sounds), on the Sounds page
 //   SoundLog.cs: the sound log (every sound that plays, with the role you're on), a switch on the Sounds page
+//   Features.cs: the built-in "Features" page: an ON / OFF switch for each section above, working at once (no restart)
 
 using MelonLoader;
 
@@ -55,6 +56,11 @@ namespace ModConfigs
             KeyBinds.Load();
             ConfigHub.Register(KeyBinds.PageName, "built in", new System.Action<ConfigPage>(KeyBinds.BuildPage), true, KeyBinds.Category);
             ConfigHub.SetReset(KeyBinds.PageName, new System.Action(KeyBinds.ResetAll));
+            // Built-in page: Features, an ON / OFF switch for each section, taking effect at once (Features.cs). Loaded
+            // after KeyBinds.Load because its Controller row shows the controller setting that Load creates.
+            Features.Load();
+            ConfigHub.Register(Features.PageName, "built in", new System.Action<ConfigPage>(Features.BuildPage), true, Features.Category);
+            ConfigHub.SetReset(Features.PageName, new System.Action(Features.ResetAll));
             // Built-in page 2: Sounds, one volume slider per sound (Sounds.cs). The sound log (SoundLog.cs) needs
             // Harmony to watch the game's sound code once it is switched on; Sounds.Load switches it on if saved so.
             SoundLog.Init(HarmonyInstance);
@@ -71,6 +77,7 @@ namespace ModConfigs
             HubPanel.Tick();   // rebuilds the panel page when a click asked for it (on the next frame, see HubPanel.Later)
             ModPanel.Tick();   // the same for a ModPanel (like the Mod Menu's MODS panel)
             FileConfigs.Tick();
+            Features.Tick();   // a section switched on or off: clean up / start up (sounds back to normal, packs out, ...)
             GameContext.Tick(); // which role / minigame is being played (key binds are per role), checked 10x a second
             KeyBinds.Tick();   // waits for a key while a key bind shows "PRESS A KEY..."
             Controller.Tick(); // controller: cursor, click, scroll, Esc/Tab, and "PRESS A BUTTON..."

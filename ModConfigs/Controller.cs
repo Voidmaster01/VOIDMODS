@@ -107,9 +107,9 @@ namespace ModConfigs
                 GamepadButton btn;
                 if (ButtonFor(b, out btn) && Snapshot(pad, btn).Now)
                 {
-                    wanted[b.GameKey] = KeyBinds.Chosen(b);
+                    wanted[b.GameKey] = KeyBinds.PressKey(b); // the chosen key; the game's own key when Key binds is switched off
                     if (!held.ContainsKey(b.GameKey)) // just went down: one log line per press (bug reports)
-                        MelonLogger.Msg("[ModConfigs] Controller: " + Pretty(b.PadEntry.Value) + " -> " + KeyBinds.Pretty(KeyBinds.Chosen(b))
+                        MelonLogger.Msg("[ModConfigs] Controller: " + Pretty(b.PadEntry.Value) + " -> " + KeyBinds.Pretty(KeyBinds.PressKey(b))
                             + " sent (" + b.Section.Title + ": " + b.What + "), game window in front: " + Application.isFocused);
                 }
             }
@@ -906,6 +906,10 @@ namespace ModConfigs
 
         private static int GetStyle() { return Sticky ? 1 : 0; }
         private static void SetStyle(int i) { menuStyle.Value = StyleNames[Math.Max(0, Math.Min(1, i))]; Save(); }
+
+        // The same setting, for the Features page (Features.cs shows one switch for it there too).
+        internal static bool FeatureGet() { return enabled == null || enabled.Value; }
+        internal static void FeatureSet(bool v) { SetEnabled(v); }
 
         private static bool GetEnabled() { return enabled.Value; }
         private static void SetEnabled(bool v) { enabled.Value = v; Save(); }

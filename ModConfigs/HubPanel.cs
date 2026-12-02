@@ -212,6 +212,8 @@ namespace ModConfigs
                     Build = new Action<ConfigPage>(auto.Build), Reset = new Action(new CategoryReset(category).Run)
                 });
             }
+            if (!Features.FileConfigsOn) // section switched off (Features.cs): no pages for other mods' config files
+                return;
             try
             {
                 foreach (FileConfigs.Group group in FileConfigs.Scan())

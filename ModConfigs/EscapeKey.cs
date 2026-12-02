@@ -40,7 +40,7 @@ namespace ModConfigs
         {
             try
             {
-                if (WentBack())
+                if (Features.EscapeOn && WentBack()) // section off (Features.cs): Start only opens / closes Settings
                     return;
                 SettingsUI s = UnityEngine.Object.FindObjectOfType<SettingsUI>();
                 if (s == null)
@@ -57,6 +57,11 @@ namespace ModConfigs
         // Called every frame by ModConfigsMod.
         public static void Tick()
         {
+            if (!Features.EscapeOn) // section switched off: Esc belongs to the game again
+            {
+                hideSettingsFrames = 0;
+                return;
+            }
             if (hideSettingsFrames > 0)
             {
                 hideSettingsFrames--;

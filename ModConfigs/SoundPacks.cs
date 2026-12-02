@@ -195,8 +195,10 @@ namespace ModConfigs
         private static void Refresh()
         {
             var want = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // Section switched off (Features.cs): nothing is wanted, so every sound goes back to the game's own. The
+            // packs and which ones are ticked stay saved (sound-packs.txt is not touched).
             foreach (Pack p in packs)
-                if (IsOn(p))
+                if (Features.PacksOn && IsOn(p))
                     foreach (KeyValuePair<string, string> kv in p.Files)
                         want[kv.Key] = kv.Value;
 
@@ -506,6 +508,7 @@ namespace ModConfigs
         {
             page.Space(10);
             page.Label("Sound packs", 26).color = UiKit.Purple;
+            Features.Notice(page, Features.PacksOn, "the game's own sounds play. Your packs and the ticks below are kept.");
             page.Label("Replace any sound with your own WAV file. A pack is a folder in UserData\\ModConfigs\\SoundPacks with WAV files "
                 + "named after the sounds they replace. MAKE A NEW PACK creates one with a list of every file name. Share a pack by "
                 + "zipping its folder. A lower pack wins when two replace the same sound.", 17).color = UiKit.DimText;

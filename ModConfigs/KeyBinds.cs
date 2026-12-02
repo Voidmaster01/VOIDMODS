@@ -395,6 +395,22 @@ namespace ModConfigs
             }
         }
 
+        // The real keyboard key a controller button must press for this row. With the section on, that is the key chosen
+        // in the row (the remapping above turns it into the game's key). With the section OFF there is no remapping, so
+        // the button must press the game's OWN key (its place on the keyboard), or the game would not see it.
+        internal static Key PressKey(Bind b)
+        {
+            return Features.KeyBindsOn ? Chosen(b) : b.GameKey;
+        }
+
+        // Features.Tick calls this when the Key binds switch changes: drop a "press a key..." that was waiting and
+        // rebuild what applies right now (so switching on again answers with the current choices at once).
+        internal static void FeatureChanged()
+        {
+            capturing = null;
+            Rebuild();
+        }
+
         // The rows that apply right now (Controller.cs holds their keys while their buttons are held).
         internal static ICollection<Bind> ActiveBinds { get { return active.Values; } }
 
@@ -444,7 +460,7 @@ namespace ModConfigs
         internal static bool TryAnswer(ButtonControl control, int which, out bool answer)
         {
             answer = false;
-            if (Bypass || remap.Count == 0)
+            if (Bypass || remap.Count == 0 || !Features.KeyBindsOn) // section switched off (Features.cs): the game answers itself
                 return false;
             KeyControl key = control.TryCast<KeyControl>(); // TryCast = "is it really a key? then treat it as one"
             if (key == null)
@@ -493,7 +509,7 @@ namespace ModConfigs
                     ConfigHub.Refresh();
                 }
             }
-            if (actions.Count > 0)
+            if (actions.Count > 0 && Features.KeyBindsOn) // the added keys (Purple Guy's screens, camera numbers) go off with the section
             {
                 Bypass = true;
                 try
@@ -550,6 +566,7 @@ namespace ModConfigs
         // (far from everything else, like on GitHub).
         public static void BuildPage(ConfigPage page)
         {
+            Features.Notice(page, Features.KeyBindsOn, "the game keeps its own keys and a controller presses them as they are.");
             Controller.BuildSection(page);
             page.Space(20);
             page.Header("Key binds");
