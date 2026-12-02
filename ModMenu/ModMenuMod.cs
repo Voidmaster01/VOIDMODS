@@ -27,8 +27,12 @@ using ModConfigs;
 
 [assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.2.2", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
-// MelonLoader loads ModConfigs first, and tells the player if it is missing.
-[assembly: MelonAdditionalDependencies("ModConfigs")]
+// ModMenu needs ModConfigs 1.1.0 or newer. The DEPENDENCY CHECKER (shared\VoidDeps.cs) makes sure of it: "optional" loads
+// ModConfigs first when it is there but doesn't stop ModMenu from loading when it is missing (so the checker can fix that),
+// and ModMenu only starts after the checker said every needed mod is loaded and new enough. HarmonyDontPatchAll: the patches
+// are applied by hand in StartForReal.
+[assembly: MelonOptionalDependencies("ModConfigs")]
+[assembly: HarmonyDontPatchAll]
 
 namespace ModMenu
 {
@@ -41,6 +45,21 @@ namespace ModMenu
 
         public override void OnInitializeMelon()
         {
+            // FIRST: the dependency checker. Until it says "ready" ModMenu does nothing at all.
+            if (!VoidShared.VoidDeps.Begin("ModMenu", new VoidShared.Need("ModConfigs", "1.1.0")))
+                return;
+            StartForReal();
+        }
+
+        private bool started;
+
+        // Everything ModMenu does at start-up. Separate method, never inlined into the caller, so ModConfigs' code is only
+        // loaded when we really get here.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void StartForReal()
+        {
+            started = true;
+            HarmonyInstance.PatchAll(typeof(ModMenuMod).Assembly); // the MODS button patch, only now
             MelonPreferences_Category cat = MelonPreferences.CreateCategory("ModMenu", "Mod Menu");
             checkOnStart = cat.CreateEntry("CheckForUpdatesOnStart", true, "Check for updates when the game starts",
                 "Downloads the approved mod list from GitHub when the game starts and shows MODS (n) when updates are ready.");
@@ -55,7 +74,14 @@ namespace ModMenu
         // work (Browser.Tick).
         public override void OnUpdate()
         {
-            WebFetch.Tick();
+            if (!started)
+            {
+                if (VoidShared.VoidDeps.Tick())
+                    StartForReal();
+                if (!started)
+                    return;
+            }
+            VoidShared.WebFetch.Tick();
             Browser.Tick();
         }
 

@@ -33,6 +33,7 @@
 //   Sounds.cs: the built-in "Sounds" page, one volume slider for every sound in the game
 //   SoundPacks.cs: sound packs (folders of WAV files that replace game sounds), on the Sounds page
 //   SoundLog.cs: the sound log (every sound that plays, with the role you're on), a switch on the Sounds page
+//   ..\shared\VoidDeps.cs + WebFetch.cs: the dependency checker every VOIDMOD carries (built into each mod's DLL)
 //   Features.cs: the built-in "Features" page: an ON / OFF switch for each section above, working at once (no restart)
 
 using MelonLoader;
@@ -48,6 +49,9 @@ namespace ModConfigs
     {
         public override void OnInitializeMelon()
         {
+            // Every VOIDMOD runs the dependency checker first (shared\VoidDeps.cs). ModConfigs needs no other mod, so the
+            // answer is always "ready" and it just starts; the check keeps the rule the same for every mod.
+            VoidShared.VoidDeps.Begin("ModConfigs");
             LoggerInstance.Msg("MOD CONFIGS is ready. Mods can add pages with ConfigHub.Register.");
             // HarmonyInstance is this mod's own Harmony (MelonLoader makes it); the countdown needs patching by hand.
             NoClearData.PatchCountdown(HarmonyInstance);

@@ -65,8 +65,12 @@ using UnityEngine;
 // Labels for MelonLoader: the main class, name, version, author, and the game this mod is for.
 [assembly: MelonInfo(typeof(Voidcons.VoidconsMod), "Voidcons", "1.1.0", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
-// Voidcons needs the ModConfigs mod: MelonLoader loads it first and warns the player if it's missing.
-[assembly: MelonAdditionalDependencies("ModConfigs")]
+// Voidcons needs ModConfigs 1.1.0 or newer. The DEPENDENCY CHECKER (shared\VoidDeps.cs) makes sure of it: it loads ModConfigs
+// first when it is there ("optional" = MelonLoader doesn't refuse Voidcons when it is missing, so the checker can run and fix
+// it), and Voidcons only starts after the checker said every needed mod is loaded and new enough. HarmonyDontPatchAll: our
+// patches are applied by hand in StartForReal, never before that.
+[assembly: MelonOptionalDependencies("ModConfigs")]
+[assembly: HarmonyDontPatchAll]
 
 namespace Voidcons
 {
@@ -159,6 +163,20 @@ namespace Voidcons
         // Runs once when MelonLoader loads the mod: make the folder, load the settings, read and check my own icon.
         public override void OnInitializeMelon()
         {
+            // FIRST: the dependency checker. Until it says "ready" Voidcons does nothing at all (no patches, no pages).
+            if (!VoidShared.VoidDeps.Begin("Voidcons", new VoidShared.Need("ModConfigs", "1.1.0")))
+                return;
+            StartForReal();
+        }
+
+        private bool started;
+
+        // Everything Voidcons does at start-up. Separate method, never inlined into the caller, so ModConfigs' code is only
+        // loaded when we really get here (the checker said ModConfigs is there).
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void StartForReal()
+        {
+            started = true;
             Instance = this;
             // MelonEnvironment.UserDataDirectory is <game folder>\UserData. Path.Combine glues folder names together
             // with the right separators, so we never have to type backslashes ourselves.
@@ -171,6 +189,7 @@ namespace Voidcons
             // Our page in MOD CONFIGS. true = it's a VOIDMOD (logo in the list); "Voidcons" = our MelonPreferences
             // category, which this page already shows, so the hub doesn't add an automatic page for it too.
             ConfigHub.Register("Voidcons", "1.1.0", new Action<ConfigPage>(VoidconsPage.Build), true, "Voidcons");
+            HarmonyInstance.PatchAll(typeof(VoidconsMod).Assembly); // the patches at the bottom of this file, only now
         }
 
         // (Re)reads icon.png and checks it. Returns a sentence about the result, for the log and the panel.
@@ -300,6 +319,14 @@ namespace Voidcons
         // checks (noticing players who joined or left) twice per second.
         public override void OnUpdate()
         {
+            if (!started)
+            {
+                // Not started: the checker may be fixing something, or waiting for a mod to finish loading.
+                if (VoidShared.VoidDeps.Tick())
+                    StartForReal();
+                if (!started)
+                    return;
+            }
             VoidconsPage.Tick(); // the Voidcons page collects finished picture picks here (main thread)
             NetworkManager nm = NetworkManager.Singleton;
             bool live = nm != null && nm.IsListening && !nm.ShutdownInProgress;

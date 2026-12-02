@@ -94,7 +94,9 @@ $managed = foreach ($dll in $dlls) { try { [void][Reflection.AssemblyName]::GetA
 $references = [Microsoft.CodeAnalysis.MetadataReference[]]@($managed | ForEach-Object { [Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_) })
 
 # ---- 2. Source files (the file path is passed along so errors name the file) ----
-$trees = foreach ($cs in Get-ChildItem "$modDir\*.cs") {
+# Every mod also gets the files in the repo's shared\ folder (the dependency checker, VoidDeps.cs, and WebFetch.cs):
+# each mod carries its own copy, because the checker must work even when the mod it needs is missing.
+$trees = foreach ($cs in (@(Get-ChildItem "$modDir\*.cs") + @(Get-ChildItem "$PSScriptRoot\shared\*.cs" -ErrorAction SilentlyContinue))) {
     [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText((Get-Content $cs.FullName -Raw), $null, $cs.FullName)
 }
 

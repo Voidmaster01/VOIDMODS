@@ -1,4 +1,4 @@
-// WebFetch.cs - part of ModMenu: downloads files with the GAME's own web code (Unity's UnityWebRequest).
+// WebFetch.cs - shared by every VOIDMOD (compiled into each mod, see shared\VoidDeps.cs): downloads files with the GAME's own web code (Unity's UnityWebRequest).
 //
 // WHAT IT DOES
 //   ModMenu needs to download two kinds of files: the approved mod list and the approved mod DLLs.
@@ -29,7 +29,7 @@ using System.Collections.Generic;
 using System.Threading;
 using UnityEngine.Networking;
 
-namespace ModMenu
+namespace VoidShared
 {
     // A failed download. StatusCode is the web server's answer number (404 = not found), or 0 when there was none
     // (no internet, timeout...).

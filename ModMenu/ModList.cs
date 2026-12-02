@@ -28,6 +28,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using MelonLoader;
 using MelonLoader.Utils;
+using VoidShared;
 
 namespace ModMenu
 {

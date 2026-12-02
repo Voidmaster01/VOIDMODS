@@ -5,7 +5,7 @@
 //     INSTALL                      not installed yet (mods it requires are installed with it)
 //     UPDATE TO x                  the list has a newer version than the one that is loaded
 //     (no button)                  up to date / you have a newer version / switched off / installed, restart
-//   UPDATE ALL appears when more than one mod can be updated. CHECK AGAIN downloads the list again.
+//   UPDATE ALL appears when more than one mod can be updated. REFRESH THE MOD LIST (top of the page) downloads the approved list again.
 //   The MODS button on the home screen says "MODS (2)" when 2 updates are waiting (HomeButton.SetCount).
 //   SUBMIT A MOD opens the GitHub form where modders ask Voidmaster01 to add their mod to the list.
 //
@@ -261,6 +261,15 @@ namespace ModMenu
                 "Older copies are kept in UserData\\ModMenu\\Backups.", 18).color = UiKit.DimText;
             if (st.Test)
                 page.Label("TEST LIST in use: UserData\\ModMenu\\registry-test.json (delete it to use the real list).", 18).color = UiKit.Purple;
+            // REFRESH THE MOD LIST sits at the TOP (Voidmaster01: a button in the game to refresh the registry). Its status
+            // (checking / failed / checked at HH:mm) is right above it, so pressing it visibly does something.
+            if (st.Busy && st.BusyId == null)
+                page.Label(st.BusyText, 20).color = UiKit.Purple;   // checking the list (no mod row to show it on)
+            else if (st.Error != null)
+                page.Label(st.Error, 20).color = UiKit.Purple;
+            else if (st.List != null)
+                page.Label("List checked at " + st.At.ToString("HH:mm") + ".", 18).color = UiKit.DimText;
+            page.Button(st.Busy ? "WORKING..." : "REFRESH THE MOD LIST", new Action(CheckAgain));
             var updates = new List<ListedMod>();
             if (st.List != null)
             {
@@ -279,15 +288,7 @@ namespace ModMenu
                 page.Label(st.Result, 20).color = st.ResultIsError ? UiKit.Purple : UiKit.DimText;
             if (updates.Count > 1)
                 page.Button(st.Busy ? "WORKING..." : "UPDATE ALL (" + updates.Count + ")", new Action(new InstallBinding(updates, null).Click));
-            // The list's own status sits right above CHECK AGAIN, so pressing it visibly does something.
             page.Space(8);
-            if (st.Busy && st.BusyId == null)
-                page.Label(st.BusyText, 20).color = UiKit.Purple;   // checking the list (no mod row to show it on)
-            else if (st.Error != null)
-                page.Label(st.Error, 20).color = UiKit.Purple;
-            else if (st.List != null)
-                page.Label("List checked at " + st.At.ToString("HH:mm") + ".", 18).color = UiKit.DimText;
-            page.Button(st.Busy ? "WORKING..." : "CHECK AGAIN", new Action(CheckAgain));
             page.Button("SUBMIT A MOD (GITHUB)", new Action(OpenSubmit));
         }
 
