@@ -14,7 +14,7 @@
     -Url       the direct download link of the .dll (a GitHub release asset link). Required.
     -About     one line shown under the mod's name.
     -Page      a web page about the mod (its repo or release page).
-    -News      what is new in this version, written by you. Shown in the game under WHAT'S NEW. Wins over -AutoNews.
+    -News:"- text"  (keep the colon, or a text starting with a dash is read as an option) what is new in this version, written by you. Shown in the game under WHAT'S NEW. Wins over -AutoNews.
     -AutoNews  from now on copy this mod's news from its GitHub release notes (also by the daily check). Only for
                mods whose notes you trust: nobody reads them before players see them.
     -NoAutoNews  turn that off again.
