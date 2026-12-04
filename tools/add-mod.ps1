@@ -14,6 +14,10 @@
     -Url       the direct download link of the .dll (a GitHub release asset link). Required.
     -About     one line shown under the mod's name.
     -Page      a web page about the mod (its repo or release page).
+    -News      what is new in this version, written by you. Shown in the game under WHAT'S NEW. Wins over -AutoNews.
+    -AutoNews  from now on copy this mod's news from its GitHub release notes (also by the daily check). Only for
+               mods whose notes you trust: nobody reads them before players see them.
+    -NoAutoNews  turn that off again.
     -Name -Version -Author -Id -Requires   normally read from the DLL itself; give them only to override.
 
   WHAT IT NEEDS
@@ -34,7 +38,10 @@ param(
     [string]$Version = '',
     [string]$Author = '',
     [string]$Id = '',
-    [string[]]$Requires = $null
+    [string[]]$Requires = $null,
+    [string]$News = '',
+    [switch]$AutoNews,
+    [switch]$NoAutoNews
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot          # the repo folder is one level above tools\
@@ -120,6 +127,8 @@ $entry = [ordered]@{
     sha256   = $sha
     requires = @($(if ($null -ne $Requires) { $Requires } else { $deps }) | Where-Object { $_ })
     page     = $Page
+    autoNews = $false
+    news     = ''
 }
 
 # ---- 4. Note what this approved file can do (before anything is written), for check-updates.ps1 ----
@@ -137,6 +146,19 @@ $old = @($list.mods | Where-Object { $_.id -eq $entry.id })
 if ($old.Count) {
     if (-not $About) { $entry.about = $old[0].about }
     if (-not $Page) { $entry.page = $old[0].page }
+}
+
+# The news switch stays as it was unless -AutoNews / -NoAutoNews says otherwise.
+. (Join-Path $PSScriptRoot 'lib/ModNews.ps1')
+$entry.autoNews = [bool]($AutoNews -or ($old.Count -and $old[0].autoNews -and -not $NoAutoNews))
+# Which news text: yours (-News); else the old one if this is still the very same file and the switch wasn't just
+# turned on; else the release notes if the switch is on; else none (the game then says "Updated to version X.").
+# $PSBoundParameters lists the options that were actually typed, so -News '' can clear the text.
+if ($PSBoundParameters.ContainsKey('News')) { $entry.news = ConvertTo-NewsText $News }
+elseif ($old.Count -and $old[0].sha256 -eq $sha -and $old[0].news -and -not $AutoNews) { $entry.news = $old[0].news }
+elseif ($entry.autoNews) {
+    try { $entry.news = Get-ReleaseNotes $Url }
+    catch { Write-Output "WARNING: couldn't read the release notes ($($_.Exception.Message)); no news text this time." }
 }
 $mods = @($list.mods | Where-Object { $_.id -ne $entry.id }) + [pscustomobject]$entry
 $list.mods = @($mods | Sort-Object id)

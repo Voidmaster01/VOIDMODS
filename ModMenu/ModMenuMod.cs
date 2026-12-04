@@ -1,4 +1,4 @@
-// ModMenuMod.cs - ModMenu (v0.3.1), a VOIDMOD for FNAF Online Multiplayer: switching mods on and off, and
+// ModMenuMod.cs - ModMenu (v0.4.0), a VOIDMOD for FNAF Online Multiplayer: switching mods on and off, and
 // finding, installing and updating approved mods.
 //
 // WHAT IT DOES
@@ -11,6 +11,7 @@
 //     - a shortcut to ModConfigs' Key Binds page (key binds and the DANGER ZONE live in ModConfigs, so they work
 //       even without the Mod Menu; Voidmaster01's decision).
 //   ModConfigs' GET MODS button opens the same panel.
+//   At the end of the game's WHAT'S NEW screen it adds MOD NEWS for the installed mods (News.cs).
 //   The Mod Menu is deliberately NOT a page inside MOD CONFIGS: it has its own button (Voidmaster01's decision).
 //
 // HOW TO BUILD AND RUN
@@ -25,7 +26,7 @@ using System;
 using MelonLoader;
 using ModConfigs;
 
-[assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.3.1", "Voidmaster01")]
+[assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.4.0", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
 // ModMenu needs ModConfigs 1.1.0 or newer. The DEPENDENCY CHECKER (shared\VoidDeps.cs) makes sure of it: "optional" loads
 // ModConfigs first when it is there but doesn't stop ModMenu from loading when it is missing (so the checker can fix that),
@@ -78,6 +79,7 @@ namespace ModMenu
             }
             VoidShared.WebFetch.Tick();
             Browser.Tick();
+            News.Tick(); // MOD NEWS under the game's WHAT'S NEW
         }
 
         // Opens the MODS panel (from the home screen button or GET MODS).

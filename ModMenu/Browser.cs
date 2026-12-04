@@ -214,6 +214,16 @@ namespace ModMenu
             return c > 0 ? State.Update : c < 0 ? State.Newer : State.UpToDate;
         }
 
+        // The downloaded list for News.cs: null while the first check runs or after it failed (then error says why).
+        public static List<ListedMod> CurrentList(out string error)
+        {
+            lock (Sync)
+            {
+                error = listError;
+                return list;
+            }
+        }
+
         public static int UpdateCount()
         {
             List<ListedMod> l;

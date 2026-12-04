@@ -10,7 +10,8 @@
 //   { "format": 1,
 //     "mods": [ { "id": "Voidcons", "name": "Voidcons", "author": "Voidmaster01", "version": "1.0.0",
 //                 "about": "one line", "file": "Voidcons.dll", "url": "https://github.com/.../Voidcons.dll",
-//                 "sha256": "64 hex characters", "requires": ["ModConfigs"], "page": "https://..." } ] }
+//                 "sha256": "64 hex characters", "requires": ["ModConfigs"], "page": "https://...",
+//                 "autoNews": true, "news": "what is new in this version" } ] }
 //   "id" is the mod's name in its [MelonInfo] line: that is how ModMenu finds the installed copy and its version.
 //
 // TESTING WITHOUT GITHUB
@@ -44,6 +45,7 @@ namespace ModMenu
         public string Url;       // where to download that exact file
         public string Sha256;    // fingerprint of the approved file (lower case hex)
         public string Page;      // a web page about the mod (may be empty)
+        public string News;      // what is new in the listed version (plain text, may be empty)
         public string[] Requires = new string[0]; // ids of mods it needs
     }
 
@@ -143,6 +145,7 @@ namespace ModMenu
                 Id = Text(e, "id"), Name = Text(e, "name"), Author = Text(e, "author"), Version = Text(e, "version"),
                 About = Text(e, "about"), File = Text(e, "file"), Url = Text(e, "url"), Page = Text(e, "page"),
                 Sha256 = (Text(e, "sha256") ?? "").ToLowerInvariant(),
+                News = Plain(Text(e, "news")),
             };
             if (string.IsNullOrEmpty(m.Name))
                 m.Name = m.Id;
@@ -156,6 +159,20 @@ namespace ModMenu
                 m.Requires = r.ToArray();
             }
             return m;
+        }
+
+        // News can come from someone's release notes, so it is limited here too: no control characters except line
+        // breaks, and at most 1500 characters.
+        private static string Plain(string s)
+        {
+            if (s == null) return "";
+            var b = new System.Text.StringBuilder();
+            foreach (char c in s)
+            {
+                if (b.Length >= 1500) { b.Append("..."); break; }
+                if (c == '\n' || !char.IsControl(c)) b.Append(c);
+            }
+            return b.ToString().Trim();
         }
 
         // A text field, or null when it is missing or not text.

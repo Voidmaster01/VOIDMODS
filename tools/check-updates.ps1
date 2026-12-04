@@ -35,6 +35,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/ModScan.ps1')
+. (Join-Path $PSScriptRoot 'lib/ModNews.ps1')
 if (-not $RegistryDir) { $RegistryDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'registry' }
 $listPath = Join-Path $RegistryDir 'mods.json'
 $list = Get-Content $listPath -Raw | ConvertFrom-Json
@@ -80,7 +81,7 @@ function Test-Update($entry, $record, $scan, [string]$fileName) {
 }
 
 # Checks one downloaded or local file against its list entry, reports it, and publishes it if asked and clean.
-function Invoke-Check($entry, [string]$path, [string]$fileName, [string]$url) {
+function Invoke-Check($entry, [string]$path, [string]$fileName, [string]$url, [string]$notes) {
     $recordPath = Join-Path $RegistryDir "footprints/$($entry.id).json"
     $record = if (Test-Path $recordPath) { Get-Content $recordPath -Raw | ConvertFrom-Json } else { $null }
     $scan = Get-ModScan -Path $path
@@ -96,6 +97,10 @@ function Invoke-Check($entry, [string]$path, [string]$fileName, [string]$url) {
         $sha = (Get-FileHash -Algorithm SHA256 $path).Hash.ToLowerInvariant()   # of the very file that was scanned
         $entry.version = $scan.Version; $entry.file = $fileName; $entry.url = $url; $entry.sha256 = $sha
         $entry.requires = @($scan.Requires)
+        # The old news described the old version. Mods with the autoNews switch get the new release's notes; others get
+        # none, and the game says "Updated to version X." (Add-Member -Force adds the field if the entry lacks it.)
+        $news = if ($entry.autoNews -eq $true) { ConvertTo-NewsText $notes -Markdown } else { '' }
+        $entry | Add-Member -NotePropertyName news -NotePropertyValue $news -Force
         $entry.page = $url -replace '/releases/download/([^/]+)/.*$', '/releases/tag/$1'
         [IO.File]::WriteAllText($listPath, ($list | ConvertTo-Json -Depth 5) + "`n", [Text.UTF8Encoding]::new($false))
         Save-ModFootprint -RegistryDir $RegistryDir -Scan $scan -Id $entry.id -Sha256 $sha
@@ -144,13 +149,13 @@ else {
                         if ($a.browser_download_url -eq $entry.url) { $held++; Add-Line "- **HELD** $($entry.id): the file at the approved link was replaced without a higher version." }
                         continue
                     }
-                    $found += [pscustomobject]@{ Version = $v; Path = $path; Name = $a.name; Url = $a.browser_download_url }
+                    $found += [pscustomobject]@{ Version = $v; Path = $path; Name = $a.name; Url = $a.browser_download_url; Notes = "$($rel.body)" }
                 }
             }
             if (-not $found.Count) { Add-Line "- $($entry.id) $($entry.version): no newer version."; continue }
             # Only the newest candidate matters.
             $best = $found | Sort-Object Version -Descending | Select-Object -First 1
-            Invoke-Check $entry $best.Path $best.Name $best.Url
+            Invoke-Check $entry $best.Path $best.Name $best.Url $best.Notes
         }
         catch { $held++; Add-Line "- **CHECK FAILED** $($entry.id): $(Format-Safe $_.Exception.Message)" }
     }

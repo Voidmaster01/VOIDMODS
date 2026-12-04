@@ -56,6 +56,15 @@ is dealt with. A new mod is never added this way: only new versions of mods alre
 | `sha256` | The fingerprint of that file. A download that doesn't match is never installed. |
 | `requires` | The ids of mods it needs. They're installed along with it if they're missing. |
 | `page` | A web page about the mod. |
+| `news` | What is new in the listed version. Shown at the end of the game's WHAT'S NEW screen, for installed mods only. Empty = "Updated to version X." |
+| `autoNews` | `true` = copy `news` from the GitHub release notes whenever a new version is listed (set with `add-mod.ps1 -AutoNews`). |
+
+### Mod news
+
+For each mod you decide at approval time. With `-AutoNews`, the release notes are copied automatically (also by the
+daily check), as plain text, cut off at "Install" and after 25 lines. Without it, a new version has no news unless you
+write it: `add-mod.ps1 -Url <same link> -News "- what changed"`. Nobody reads copied notes before players see them, so
+turn the switch on only for mods whose notes you trust.
 
 `format` is the file's layout version. A Mod Menu that's older than the format says so instead of guessing.
 
