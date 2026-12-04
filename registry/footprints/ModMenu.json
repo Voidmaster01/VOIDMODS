@@ -1,7 +1,7 @@
 {
   "id": "ModMenu",
-  "version": "0.3.1",
-  "sha256": "9dd65b96c23648a66da037e521790f538934cbf8922ba56f65fcd03eb97dfa61",
+  "version": "0.4.0",
+  "sha256": "d12f8a58f723a8d9e0ffa9efb54b3bdaf2acdf89e21ab0352a45547fe1dbe8ab",
   "footprint": [
     "call: MelonLoader.MelonAssembly.get_LoadedMelons",
     "call: MelonLoader.MelonAssembly.get_Location",
@@ -63,6 +63,7 @@
     "text: the download link must start with https://",
     "type: HarmonyLib.Harmony",
     "type: HarmonyLib.HarmonyPatch",
+    "type: Il2Cpp.ChangeLogUI",
     "type: Il2Cpp.MainMenuUI",
     "type: Il2CppInterop.Runtime.Il2CppType",
     "type: Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase 1",
@@ -119,6 +120,7 @@
     "type: System.Uri",
     "type: System.Version",
     "type: UnityEngine.Application",
+    "type: UnityEngine.Behaviour",
     "type: UnityEngine.Canvas",
     "type: UnityEngine.Color",
     "type: UnityEngine.Component",
@@ -128,6 +130,7 @@
     "type: UnityEngine.Networking.UnityWebRequest+Result",
     "type: UnityEngine.Networking.UnityWebRequestAsyncOperation",
     "type: UnityEngine.Object",
+    "type: UnityEngine.Rect",
     "type: UnityEngine.RectTransform",
     "type: UnityEngine.RenderMode",
     "type: UnityEngine.Resources",
@@ -136,6 +139,8 @@
     "type: UnityEngine.UI.Button",
     "type: UnityEngine.UI.Graphic",
     "type: UnityEngine.UI.Image",
+    "type: UnityEngine.UI.LayoutRebuilder",
+    "type: UnityEngine.UI.ScrollRect",
     "type: UnityEngine.Vector2",
     "type: UnityEngine.Vector3"
   ]

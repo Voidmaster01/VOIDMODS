@@ -11,21 +11,25 @@
       "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/ModConfigs-Beta/ModConfigs-1.2.0-FOMP0.9.71-test2.dll",
       "sha256": "c590efa33d7e58ab5c7540f179947d2f7b3418fbdcac249ab49fcb8f5d290157",
       "requires": [],
-      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModConfigs-Beta"
+      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModConfigs-Beta",
+      "autoNews": true,
+      "news": "- Dependency checker: a mod that needs another one stays off until it is there, and fixes it for you\n- Features page: an ON/OFF switch for each section"
     },
     {
       "id": "ModMenu",
       "name": "ModMenu",
       "author": "Voidmaster01",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "about": "The MODS button: switch installed mods on and off, get and update approved mods. Beta, for FNAF Online 0.9.71 test 2.",
-      "file": "ModMenu-0.3.1-FOMP0.9.71-test2.dll",
-      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/ModMenu-Beta/ModMenu-0.3.1-FOMP0.9.71-test2.dll",
-      "sha256": "9dd65b96c23648a66da037e521790f538934cbf8922ba56f65fcd03eb97dfa61",
+      "file": "ModMenu-0.4.0-FOMP0.9.71-test2.dll",
+      "url": "https://github.com/Voidmaster01/VOIDMODS/releases/download/ModMenu-Beta/ModMenu-0.4.0-FOMP0.9.71-test2.dll",
+      "sha256": "d12f8a58f723a8d9e0ffa9efb54b3bdaf2acdf89e21ab0352a45547fe1dbe8ab",
       "requires": [
         "ModConfigs"
       ],
-      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModMenu-Beta"
+      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModMenu-Beta",
+      "autoNews": true,
+      "news": "- MOD NEWS at the end of the game's WHAT'S NEW: what changed in each of your installed mods\n- The mod list is downloaded every time the game starts"
     },
     {
       "id": "Voidcons",
@@ -39,7 +43,9 @@
       "requires": [
         "ModConfigs"
       ],
-      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/Voidcons-Beta"
+      "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/Voidcons-Beta",
+      "autoNews": true,
+      "news": "- Voidcons can be switched on and off in game without a restart\n- Dependency checker: gets ModConfigs for you if it is missing"
     }
   ]
 }

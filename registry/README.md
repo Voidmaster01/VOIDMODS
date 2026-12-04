@@ -63,7 +63,7 @@ is dealt with. A new mod is never added this way: only new versions of mods alre
 
 For each mod you decide at approval time. With `-AutoNews`, the release notes are copied automatically (also by the
 daily check), as plain text, cut off at "Install" and after 25 lines. Without it, a new version has no news unless you
-write it: `add-mod.ps1 -Url <same link> -News "- what changed"`. Nobody reads copied notes before players see them, so
+write it: `add-mod.ps1 -Url <same link> -News:"- what changed"` (keep the colon: without it a text starting with a dash is read as an option). Nobody reads copied notes before players see them, so
 turn the switch on only for mods whose notes you trust.
 
 `format` is the file's layout version. A Mod Menu that's older than the format says so instead of guessing.
