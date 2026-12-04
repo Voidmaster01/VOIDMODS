@@ -6,8 +6,9 @@
          -About "One line about what it does" -Page https://github.com/someone/theirmod
     Then commit registry\mods.json and push it (GitHub Desktop). Players see the change the next time the Mod Menu
     checks the list (GitHub can take up to 5 minutes to show the new file).
-  Run it AGAIN every time a listed mod gets a new release (also your own: ModConfigs, Voidcons, ModMenu), because the
-  list holds the fingerprint of one exact file: until you do, the Mod Menu refuses the new file as "not approved".
+  A listed mod's newer releases are normally picked up by the daily check (tools\check-updates.ps1). Run this again
+  when that check HOLDS a release (also your own: ModConfigs, Voidcons, ModMenu), or to list it without waiting:
+  the list holds the fingerprint of one exact file.
 
   OPTIONS
     -Url       the direct download link of the .dll (a GitHub release asset link). Required.

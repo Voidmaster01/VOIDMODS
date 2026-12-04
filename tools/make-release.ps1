@@ -76,6 +76,6 @@ Set-Content "$out\RELEASE-NOTES.md" ($notes -join "`n") -Encoding utf8
 
 Get-ChildItem $out | Select-Object Name, Length
 "Release folder: $out"
-# The Mod Menu installs only files whose fingerprint is in registry\mods.json, so every mod you re-release must be
-# approved again, or players' Mod Menus refuse the new file (see registry\README.md).
-'AFTER PUBLISHING: run tools\add-mod.ps1 -Url <new .dll link> for every mod you uploaded, then commit registry\mods.json.'
+# The Mod Menu installs only files whose fingerprint is in registry\mods.json. The daily GitHub check lists a newer
+# version by itself if it adds nothing new; otherwise it has to be approved with add-mod.ps1 (see registry\README.md).
+'AFTER PUBLISHING: run the "Check mod updates" workflow on GitHub (git pull afterwards); for any mod it HOLDS, run tools\add-mod.ps1 -Url <new .dll link>.'

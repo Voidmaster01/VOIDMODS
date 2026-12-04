@@ -23,8 +23,8 @@ holds the fingerprint of one exact file. If you re-upload a DLL to the same rele
 check holds it and the Mod Menu refuses the new file as "not the approved file" until you run step 3.
 
 Right now the list points at the **Beta** releases (`ModConfigs-Beta`, `ModMenu-Beta`, `Voidcons-Beta`), whose file
-names contain the version. Replacing a Beta release therefore breaks both the link and the fingerprint: run step 3 with
-the new link and push, as part of every release.
+names contain the version. Replacing a Beta release therefore breaks the old link until the list is updated: after
+publishing, start **Actions → Check mod updates** by hand, and run step 3 for anything it holds.
 
 ## Automatic update check
 
