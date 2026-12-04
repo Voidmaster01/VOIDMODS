@@ -1,7 +1,7 @@
 {
   "id": "ModMenu",
-  "version": "0.3.0",
-  "sha256": "05e460d4ab20b06fcd754a1442f541d49410be2d6e85898181913db5032127ed",
+  "version": "0.3.1",
+  "sha256": "9dd65b96c23648a66da037e521790f538934cbf8922ba56f65fcd03eb97dfa61",
   "footprint": [
     "call: MelonLoader.MelonAssembly.get_LoadedMelons",
     "call: MelonLoader.MelonAssembly.get_Location",
@@ -79,11 +79,7 @@
     "type: MelonLoader.MelonLogger",
     "type: MelonLoader.MelonLogger+Instance",
     "type: MelonLoader.MelonMod",
-    "type: MelonLoader.MelonPreferences",
-    "type: MelonLoader.MelonPreferences_Category",
-    "type: MelonLoader.MelonPreferences_Entry 1",
     "type: MelonLoader.MelonTypeBase 1",
-    "type: MelonLoader.Preferences.ValueValidator",
     "type: MelonLoader.Utils.MelonEnvironment",
     "type: ModConfigs.ConfigHub",
     "type: ModConfigs.ConfigPage",
