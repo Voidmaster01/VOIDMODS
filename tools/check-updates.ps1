@@ -122,6 +122,9 @@ else {
             $repo = $Matches[1]; $tag = $Matches[2]
             $releases = Get-Releases $repo
             $current = $releases | Where-Object { $_.tag_name -eq $tag } | Select-Object -First 1
+            # The same file can sit in several releases (ModMenu-Beta and FULL-Beta). Look at the release the mod is
+            # listed from FIRST, so the duplicate check below keeps that release's link.
+            $releases = @($releases | Where-Object { $_.tag_name -eq $tag }) + @($releases | Where-Object { $_.tag_name -ne $tag })
             $seen = @{}; $found = @()
             foreach ($rel in $releases) {
                 # Pre-releases (betas) only count when the approved version is itself a pre-release.

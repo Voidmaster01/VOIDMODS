@@ -255,9 +255,10 @@ namespace ModMenu
             }
 
             page.Header("Get mods");
-            // Voidmaster01 wants players to know this: nothing gets into the list without being tested and approved by him.
-            page.Label("Every mod in this list has been TESTED and APPROVED by Voidmaster01 before it was added. Every download is " +
-                "checked against the approved file's fingerprint, so you only ever get exactly the file that was tested. " +
+            // Voidmaster01 wants players to know this: players are told who approved the list. Newer versions of a listed mod
+            // can be added by the automatic check on GitHub (tools\check-updates.ps1), so this must not claim "tested".
+            page.Label("APPROVED by Voidmaster01; newer updates may be checked automatically. Every download is " +
+                "checked against the listed file's fingerprint, so you only ever get exactly that file. " +
                 "Older copies are kept in UserData\\ModMenu\\Backups.", 18).color = UiKit.DimText;
             if (st.Test)
                 page.Label("TEST LIST in use: UserData\\ModMenu\\registry-test.json (delete it to use the real list).", 18).color = UiKit.Purple;

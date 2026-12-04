@@ -2,8 +2,8 @@
 //
 // WHAT IT DOES
 //   Downloads registry/mods.json from the VOIDMODS repo on GitHub and turns it into a list of ListedMod objects.
-//   Only Voidmaster01 can change that file (he adds a mod with tools\add-mod.ps1 after checking it), so the list
-//   only ever holds mods he approved. Each entry carries the SHA-256 "fingerprint" of the exact approved file:
+//   Voidmaster01 adds a mod with tools\add-mod.ps1 after checking it; newer versions of a listed mod may also be
+//   added by the automatic check on GitHub (tools\check-updates.ps1). Each entry carries the SHA-256 "fingerprint" of the exact approved file:
 //   Installer.cs refuses any download whose fingerprint is different (a changed or swapped file).
 //
 // THE FILE (registry/mods.json; registry/README.md explains every field)

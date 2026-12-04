@@ -1,4 +1,4 @@
-// ModMenuMod.cs - ModMenu (v0.3.0), a VOIDMOD for FNAF Online Multiplayer: switching mods on and off, and
+// ModMenuMod.cs - ModMenu (v0.3.1), a VOIDMOD for FNAF Online Multiplayer: switching mods on and off, and
 // finding, installing and updating approved mods.
 //
 // WHAT IT DOES
@@ -6,8 +6,8 @@
 //   MODS panel (a ModPanel from ModConfigs) with:
 //     - INSTALLED MODS: an ON/OFF switch for each mod (InstalledMods.cs: Mods <-> Mods\Disabled),
 //     - GET MODS: approved mods from the VOIDMODS list on GitHub, with INSTALL / UPDATE buttons (Browser.cs,
-//       ModList.cs, WebFetch.cs, Installer.cs). When the game starts it checks for updates in the background (a setting,
-//       "Check for updates when the game starts", on the automatic ModMenu page in MOD CONFIGS),
+//       ModList.cs, WebFetch.cs, Installer.cs). The list is NOT part of the mod or of any release: it is downloaded
+//       from GitHub in the background EVERY time the game starts (no setting turns that off; Voidmaster01's decision),
 //     - a shortcut to ModConfigs' Key Binds page (key binds and the DANGER ZONE live in ModConfigs, so they work
 //       even without the Mod Menu; Voidmaster01's decision).
 //   ModConfigs' GET MODS button opens the same panel.
@@ -25,7 +25,7 @@ using System;
 using MelonLoader;
 using ModConfigs;
 
-[assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.3.0", "Voidmaster01")]
+[assembly: MelonInfo(typeof(ModMenu.ModMenuMod), "ModMenu", "0.3.1", "Voidmaster01")]
 [assembly: MelonGame("Brian_mpz", "FNAF Online Multiplayer")]
 // ModMenu needs ModConfigs 1.1.0 or newer. The DEPENDENCY CHECKER (shared\VoidDeps.cs) makes sure of it: "optional" loads
 // ModConfigs first when it is there but doesn't stop ModMenu from loading when it is missing (so the checker can fix that),
@@ -39,9 +39,6 @@ namespace ModMenu
     public class ModMenuMod : MelonMod
     {
         private const string KeyBindsPage = "Key Binds"; // ModConfigs' built-in page (KeyBinds.PageName there)
-
-        // A MelonPreferences setting (saved in UserData\MelonPreferences.cfg). ModConfigs shows it automatically.
-        private static MelonPreferences_Entry<bool> checkOnStart;
 
         public override void OnInitializeMelon()
         {
@@ -60,13 +57,11 @@ namespace ModMenu
         {
             started = true;
             HarmonyInstance.PatchAll(typeof(ModMenuMod).Assembly); // the MODS button patch, only now
-            MelonPreferences_Category cat = MelonPreferences.CreateCategory("ModMenu", "Mod Menu");
-            checkOnStart = cat.CreateEntry("CheckForUpdatesOnStart", true, "Check for updates when the game starts",
-                "Downloads the approved mod list from GitHub when the game starts and shows MODS (n) when updates are ready.");
             // GET MODS in MOD CONFIGS opens our panel too.
             ConfigHub.SetGetMods(new Action(OpenPanel));
-            if (checkOnStart.Value)
-                Browser.StartCheck(); // runs in the background; the game keeps loading
+            // Every launch: get the approved list as it is online right now. It runs in the background, so the game keeps
+            // loading, and the MODS button shows MODS (n) when updates are ready.
+            Browser.StartCheck();
             LoggerInstance.Msg("Mod Menu is ready (the MODS button on the home screen, under WHAT'S NEW).");
         }
 
@@ -85,18 +80,11 @@ namespace ModMenu
             Browser.Tick();
         }
 
-        // Opens the MODS panel (from the home screen button or GET MODS). The first time, if the game didn't check
-        // the list at start-up (setting off), it checks now.
+        // Opens the MODS panel (from the home screen button or GET MODS).
         public static void OpenPanel()
         {
-            if (!checkOnStart.Value && !checkedOnOpen)
-            {
-                checkedOnOpen = true;
-                Browser.StartCheck();
-            }
             ModPanel.Open("Mods", new Action<ConfigPage>(BuildPanel));
         }
-        private static bool checkedOnOpen;
 
         private static void OpenKeyBinds()
         {
