@@ -1,6 +1,11 @@
 # Daily check for new versions of the mods in registry/mods.json (see tools/check-updates.ps1).
-# It runs on a fresh GitHub machine that is thrown away afterwards. REPORT ONLY: it may read the repository but
-# not change it (permissions below). A run turns red, and GitHub mails the owner, when something needs a look.
+# Updates that PASS the check are written into the list and pushed to main by themselves (Voidmaster01, 2026-12-04).
+# Anything held turns the run red, and GitHub mails the owner.
+#
+# It is split into two "jobs", each on its own fresh GitHub machine that is thrown away afterwards:
+#   scan    downloads and reads the mod files. It may only READ the repository, so nothing that goes wrong while
+#           reading a stranger's file can change it.
+#   publish never sees a mod file. It takes the new list from "scan" and commits it; only it may write.
 name: Check mod updates
 
 on:
@@ -8,17 +13,74 @@ on:
     - cron: "17 11 * * *"      # every day at 11:17 UTC (7:17 AM Eastern in summer, 6:17 in winter)
   workflow_dispatch:            # adds a "Run workflow" button on the Actions page
 
+# Only one run at a time, so two runs never try to push over each other.
+concurrency:
+  group: check-mod-updates
+
 permissions:
   contents: read
 
 jobs:
-  check:
+  scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:                     # values the "publish" job can read
+      code: ${{ steps.check.outputs.code }}
     steps:
       - uses: actions/checkout@v4          # copies the repository onto the machine
+        with:
+          persist-credentials: false       # don't leave the access token lying in the copy
       - name: Look for new mod versions and scan them
+        id: check
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./tools/check-updates.ps1
+        # The script ends with 0 (fine) or 2 (something held). Both may have passes to publish, so note the number and
+        # carry on; any other number means the script itself broke, and then nothing is published.
+        run: |
+          ./tools/check-updates.ps1 -Publish
+          $code = $LASTEXITCODE
+          if ($code -ne 0 -and $code -ne 2) { exit 1 }
+          "code=$code" >> $env:GITHUB_OUTPUT
+          exit 0
+      - name: Hand the (possibly updated) list to the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: registry
+          path: |
+            registry/mods.json
+            registry/footprints
+          retention-days: 7
+
+  publish:
+    needs: scan                  # runs after "scan" succeeded
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write            # allowed to push the list
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}   # the same commit "scan" looked at
+          fetch-depth: 0           # full history, needed to move our commit on top of newer ones
+      - uses: actions/download-artifact@v4
+        with:
+          name: registry
+          path: registry
+      - name: Commit and push the list if it changed
+        shell: bash
+        run: |
+          git add registry/mods.json registry/footprints
+          # "git diff --cached --quiet" succeeds when there is nothing to commit
+          if git diff --cached --quiet; then echo "No passing updates: nothing to publish."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Registry: publish mod updates that passed the automatic check"
+          # If main moved meanwhile, put our commit on top. A clash in the list stops here (the run turns red).
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Turn the run red if something was held
+        if: needs.scan.outputs.code != '0'
+        run: |
+          echo "A mod update was held, or its check failed. See the summary of the scan job."
+          exit 1

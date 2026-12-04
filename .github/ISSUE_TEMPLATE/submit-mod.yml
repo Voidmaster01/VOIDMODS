@@ -8,8 +8,8 @@ body:
       value: |
         Thanks for sharing your mod! Mods run with full access to the player's PC, so **every mod is checked by
         hand before it is listed**. Mods with public source code are much faster to approve.
-        When it's approved, the Mod Menu installs the exact file you link below. A new version needs a new approval
-        (open a new submission with the new link).
+        When it's approved, the Mod Menu installs the exact file you link below. Newer versions released in the same
+        repository are checked automatically every day; one that adds anything new waits for a manual approval.
   - type: input
     id: name
     attributes:

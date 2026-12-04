@@ -3,10 +3,10 @@
 
   HOW TO RUN (PowerShell 7, from the repo folder)
     pwsh -NoProfile -File tools\check-updates.ps1                 report only: changes nothing
-    pwsh -NoProfile -File tools\check-updates.ps1 -Publish        also writes passing updates into the list
+    pwsh -NoProfile -File tools\check-updates.ps1 -Publish        also writes passing updates into the list (files only)
     pwsh -NoProfile -File tools\check-updates.ps1 -Id Voidcons -Candidate .\New.dll     check one local file
-  GitHub runs the report-only form every day by itself (.github\workflows\check-updates.yml), on a throw-away
-  machine of GitHub's, so downloaded mods never touch your PC.
+  GitHub runs the -Publish form every day by itself (.github\workflows\check-updates.yml), on a throw-away
+  machine of GitHub's, so downloaded mods never touch your PC. The workflow then commits and pushes the list.
 
   WHAT IT NEEDS
     PowerShell 7 and internet. On GitHub it uses the GITHUB_TOKEN variable, so GitHub doesn't limit its questions.

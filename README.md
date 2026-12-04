@@ -91,14 +91,16 @@ dropdown for an enum, color picker for a Color, slider for a value with a range.
 ## Getting your mod into the Mod Menu
 
 Open **[Issues -> New issue -> Submit a mod](../../issues/new?template=submit-mod.yml)** with a direct link to your
-release `.dll`. Voidmaster01 checks every mod by hand (public source code makes that much faster), **tests it in the
-game**, and only then **approves** it and adds it to `registry/mods.json`. The Mod Menu installs only the exact
-approved file, checked by its SHA-256 fingerprint, so each new version needs a new submission.
+release `.dll`. Voidmaster01 checks every new mod by hand (public source code makes that much faster), **tests it in the
+game**, and only then **approves** it and adds it to `registry/mods.json`. The Mod Menu installs only the exact listed
+file, checked by its SHA-256 fingerprint. Newer versions released in the same repository are checked automatically
+every day: one that adds nothing new is listed by itself, anything else waits for Voidmaster01.
 How the list works: [registry/README.md](registry/README.md).
 
-> **Every mod in the Mod Menu's list (GET MODS) has been tested and approved by Voidmaster01.** Nothing is added
-> without that, and the Mod Menu refuses any file that is not the exact one that was approved. A mod you download from
-> somewhere else is not covered by this: mods run with full access to your PC, so only install what you trust.
+> **Every mod in the Mod Menu's list (GET MODS) was approved by Voidmaster01; newer updates may be checked
+> automatically** (the file is read, not played). The Mod Menu refuses any file that is not the exact one in the list.
+> A mod you download from somewhere else is not covered by this: mods run with full access to your PC, so only install
+> what you trust.
 
 ## Beta testers
 
