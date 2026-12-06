@@ -11,7 +11,8 @@
 //
 // THE RULES (the same ones tools\lib\ModZip.ps1 uses when it makes the plan)
 //   - The only thing written outside a mod's own folders is ONE .dll, with a plain name, directly in Mods.
-//   - Every other file ("extra") goes in a folder under Mods (never directly in Mods, never Mods\Disabled), with plain
+//   - Every other file ("extra") goes in a folder under Mods (never directly in Mods, never Mods\Disabled and never a
+//     folder named like MelonLoader's own: UserData, UserLibs, Plugins, MelonLoader), with plain
 //     names (letters, digits, . _ - and spaces), and its type must be on the allowed list (documents, settings,
 //     pictures, sounds - no programs).
 //   - The game's main folder, MelonLoader, UserData and the like are never written: every destination is checked to
@@ -52,6 +53,9 @@ namespace ModMenu
         private static readonly HashSet<string> ExtraTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { ".md", ".txt", ".json", ".cfg", ".ini", ".toml", ".xml", ".wav", ".ogg", ".mp3", ".flac", ".png", ".jpg", ".jpeg", ".gif", ".bmp" };
 
+        // Folders no extra file may start in: Mods\Disabled holds switched-off mods, the rest belong to MelonLoader.
+        private static readonly string[] ReservedFolders = { "Disabled", "UserData", "UserLibs", "Plugins", "MelonLoader" };
+
         // Regex: ^ start, one allowed first character, then up to 99 of the allowed characters, $ end.
         private static readonly Regex Segment = new Regex(@"^[A-Za-z0-9_][A-Za-z0-9._ -]{0,99}$");
         // Windows' reserved device names (CON, NUL, COM1 ..., also with an extension) can't be file names.
@@ -82,7 +86,8 @@ namespace ModMenu
                 if (parts.Length < 2) return "an extra file may not go directly into Mods (" + to + ")";
                 foreach (string part in parts)
                     if (!SafeSegment(part)) return "an extra file's destination has a name that isn't allowed (" + to + ")";
-                if (string.Equals(parts[0], "Disabled", StringComparison.OrdinalIgnoreCase)) return "the Disabled folder is reserved (" + to + ")";
+                foreach (string reserved in ReservedFolders)
+                    if (string.Equals(parts[0], reserved, StringComparison.OrdinalIgnoreCase)) return "the folder name " + reserved + " is reserved (" + to + ")";
                 if (!ExtraTypes.Contains(Path.GetExtension(to))) return "this kind of file may not be installed (" + to + ")";
                 if (!seen.Add(to)) return "two extra files go to the same place (" + to + ")";
             }

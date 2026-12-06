@@ -4,8 +4,9 @@
 #   It only defines functions. Another script loads it with a "dot" (which runs the file inside that script):
 #       . "$PSScriptRoot\lib\ModZip.ps1"
 #       $plan = Get-ModZipPlan -ZipPath .\Mod.zip -Id 'WhosThere' -DllOut .\scratch\the-mod.dll
-#   Needs PowerShell 7 and lib\ModScan.ps1 loaded first (it provides Get-SafeId and Format-Safe). Nothing in the zip is ever run, and nothing is unpacked except the one mod DLL, which is
-#   written to -DllOut so lib\ModScan.ps1 can read it.
+#   Needs PowerShell 7 and lib\ModScan.ps1 loaded first (it provides Get-SafeId and Format-Safe).
+#   Nothing in the zip is ever run, and nothing is unpacked except the one mod DLL, which is written to -DllOut so
+#   lib\ModScan.ps1 can read it.
 #
 # WHY THE TOOLS WORK THE PLAN OUT, NOT THE GAME
 #   Mod authors pack their zips in different ways ("Mods/Thing.dll", "Thing-1.0/Thing.dll", a loose Thing.dll with a
@@ -23,7 +24,11 @@
 #   3. Exactly ONE .dll in the zip: the mod. It is installed as <safe id>.dll, whatever it is called inside the zip.
 #   4. Every other kept file goes under the Mods folder: a loose file (readme.md) goes into Mods\<safe id>\, a file in a
 #      folder keeps its folder (ConnectionAudio\connect.wav -> Mods\ConnectionAudio\connect.wav, next to the mod).
-#      Nothing is ever placed directly in Mods\ except the mod DLL, and never in Mods\Disabled.
+#      Nothing is ever placed directly in Mods\ except the mod DLL, and never in Mods\Disabled. The folder names
+#      Disabled, UserData, UserLibs, Plugins and MelonLoader are reserved: files there are dropped, not installed.
+#      If the zip has a top-level "Mods" folder, a folder BESIDE it (a layout meant for the game's main folder, e.g.
+#      "ConnectionAudio/" next to "Mods/") is dropped too, with the reason shown, instead of being moved into Mods
+#      where the mod would not look for it. The author should put such folders inside Mods/ in the zip.
 #   5. Size limits: 200 files, 50 MB per file, 100 MB in all (counted as unpacked).
 #   When a player already has a file of the same name (a changed sound, a config) the game keeps THEIR file; only
 #   readme and text files (.md .txt) are replaced. That is a game-side rule (ZipInstall.cs), noted here for completeness.
@@ -69,7 +74,7 @@ function Get-ModZipPlan {
             $seen[$from.ToLowerInvariant()] = $true
             $ext = [IO.Path]::GetExtension($from).ToLowerInvariant()
             if ($ext -ne '.dll' -and $script:ZipExtraTypes -notcontains $ext) { $ignored.Add("$(Format-Safe $from) (file type not allowed)"); continue }
-            $files.Add([pscustomobject]@{ From = $from; Parts = @($from -split '/'); Entry = $e; Ext = $ext })
+            $files.Add([pscustomobject]@{ From = $from; Parts = @($from -split '/'); Entry = $e; Ext = $ext; InMods = $false })
         }
 
         # Rule 2: remove one wrapper folder shared by every file, then a leading "Mods" folder.
@@ -77,7 +82,10 @@ function Get-ModZipPlan {
             $first = $files[0].Parts[0]
             if (-not ($files | Where-Object { $_.Parts[0] -cne $first })) { foreach ($f in $files) { $f.Parts = @($f.Parts[1..($f.Parts.Count - 1)]) } }
         }
-        foreach ($f in $files) { if ($f.Parts.Count -ge 2 -and $f.Parts[0] -ieq 'Mods') { $f.Parts = @($f.Parts[1..($f.Parts.Count - 1)]) } }
+        $hasModsFolder = [bool]($files | Where-Object { $_.Parts.Count -ge 2 -and $_.Parts[0] -ieq 'Mods' })
+        foreach ($f in $files) {
+            if ($f.Parts.Count -ge 2 -and $f.Parts[0] -ieq 'Mods') { $f.Parts = @($f.Parts[1..($f.Parts.Count - 1)]); $f.InMods = $true }
+        }
 
         # Rule 3: exactly one DLL.
         $dlls = @($files | Where-Object { $_.Ext -eq '.dll' })
@@ -93,10 +101,12 @@ function Get-ModZipPlan {
         foreach ($f in $files) {
             if ($f.Ext -eq '.dll') { continue }
             $parts = $f.Parts
+            # A folder beside a top-level Mods/ folder was meant for somewhere else, so it is not guessed into Mods.
+            if ($hasModsFolder -and -not $f.InMods -and $parts.Count -ge 2) { $ignored.Add("$(Format-Safe $f.From) (outside the Mods folder in the zip; put it inside Mods/)"); continue }
             if ($parts.Count -eq 1) { $parts = @($safeId, $parts[0]) }        # a loose file goes into its own folder
             $bad = @($parts | Where-Object { -not (Test-SafeSegment $_) })
             if ($bad.Count) { $ignored.Add("$(Format-Safe $f.From) (name not allowed: $(Format-Safe $bad[0]))"); continue }
-            if ($parts[0] -ieq 'Disabled') { $ignored.Add("$(Format-Safe $f.From) (the Disabled folder is reserved)"); continue }
+            if (@('Disabled', 'UserData', 'UserLibs', 'Plugins', 'MelonLoader') -contains $parts[0]) { $ignored.Add("$(Format-Safe $f.From) (the folder name $(Format-Safe $parts[0]) is reserved)"); continue }
             $to = $parts -join '/'
             if ($targets.ContainsKey($to.ToLowerInvariant())) { throw "two files in the zip would go to the same place ('$(Format-Safe $to)')" }
             $targets[$to.ToLowerInvariant()] = $true

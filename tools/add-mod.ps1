@@ -54,7 +54,7 @@ if (-not $Url.StartsWith('https://')) { Write-Output 'The -Url must start with h
 # The file name is the last part of the link ("TheirMod.dll"). Uri.Segments splits the link at each "/".
 $fileName = [Uri]::UnescapeDataString(([Uri]$Url).Segments[-1])
 if ($fileName -notmatch '^[A-Za-z0-9._-]+\.(dll|zip)$') { Write-Output "The link must end in a plain .dll or .zip file name (got '$fileName')."; exit 1 }
-$isZip = $fileName.EndsWith('.zip')
+$isZip = $fileName -like '*.zip'      # -like ignores upper/lower case, like the name check above
 
 # ---- 1. Download into a new empty folder (downloaded files are untrusted, so they get their own folder) ----
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('add-mod-' + [guid]::NewGuid().ToString('N'))

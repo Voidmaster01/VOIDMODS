@@ -124,7 +124,8 @@ namespace ModMenu
                 data = zipped.Dll;
             }
 
-            // The new file always gets the list's name (e.g. ModConfigs-1.1.0-FOMP0.9.71-test2.dll), in the folder of
+            // The new file always gets the list's install name (the file name for a .dll, the plan's name for a zip, e.g.
+            // ModConfigs-1.1.0-FOMP0.9.71-test2.dll or WhosThere.dll), in the folder of
             // the copy it replaces. "old" is that copy, which may have another name (an older version's, or a plain
             // ModConfigs.dll), so updating never leaves two copies of one mod for MelonLoader to load.
             string old = target;

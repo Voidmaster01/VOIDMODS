@@ -125,7 +125,7 @@ if ($Candidate) {
     if (-not $entry) { Write-Output "No mod '$Id' in the list."; exit 1 }
     $cand = (Resolve-Path $Candidate).Path
     $plan = $null; $scanPath = $cand
-    if ($cand.EndsWith('.zip')) {
+    if ($cand -like '*.zip') {
         # A local zip: take the DLL out into a new empty folder of its own and make the plan from it.
         $candDir = Join-Path ([IO.Path]::GetTempPath()) ('modcand-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $candDir | Out-Null
         $scanPath = Join-Path $candDir 'the-mod-inside.dll'
@@ -145,6 +145,7 @@ else {
                 $held++; Add-Line "- **HELD** $($entry.id): its link isn't a GitHub release, so updates can't be looked up."; continue
             }
             $repo = $Matches[1]; $tag = $Matches[2]
+            $listedZip = $entry.file -like '*.zip'
             $releases = Get-Releases $repo
             $current = $releases | Where-Object { $_.tag_name -eq $tag } | Select-Object -First 1
             # The same file can sit in several releases (ModMenu-Beta and FULL-Beta). Look at the release the mod is
@@ -165,9 +166,16 @@ else {
                     # A zip: only the one mod DLL is taken out (to read it) and the install plan is made; a zip that can't
                     # be used makes the whole check for this mod fail, which is HELD below.
                     $plan = $null; $scanPath = $path
-                    if ($a.name.EndsWith('.zip')) {
+                    if ($a.name -like '*.zip') {
                         $scanPath = Join-Path $dir 'the-mod-inside.dll'
-                        $plan = Get-ModZipPlan -ZipPath $path -Id $entry.id -DllOut $scanPath
+                        try { $plan = Get-ModZipPlan -ZipPath $path -Id $entry.id -DllOut $scanPath }
+                        catch {
+                            # A zip that can't be used only matters when the approved kind IS a zip; next to a good .dll
+                            # of a .dll mod it is just noted, so it can't stop that .dll from being judged.
+                            if ($listedZip) { $held++; Add-Line "- **HELD** $($entry.id): $(Format-Safe $a.name) can't be used: $(Format-Safe $_.Exception.Message)." }
+                            else { Add-Line "- $($entry.id): ignoring $(Format-Safe $a.name) (a zip that can't be used: $(Format-Safe $_.Exception.Message))." }
+                            continue
+                        }
                     }
                     $scan = Get-ModScan -Path $scanPath
                     $v = ConvertTo-Ver $scan.Version; $have = ConvertTo-Ver $entry.version
@@ -182,7 +190,6 @@ else {
             if (-not $found.Count) { Add-Line "- $($entry.id) $($entry.version): no newer version."; continue }
             # Only the newest candidate of the SAME kind (.dll or .zip) as the approved one counts; a release that has
             # both is fine, the listed kind wins. A newer version that only comes in the other kind is HELD.
-            $listedZip = $entry.file -like '*.zip'
             $same = @($found | Where-Object { $_.Zip -eq $listedZip })
             if (-not $same.Count) {
                 $held++; Add-Line "- **HELD** $($entry.id): a newer version exists, but only as a $(if ($listedZip) { '.dll' } else { '.zip' }) while the approved one is a $(if ($listedZip) { '.zip' } else { '.dll' }). Approve it by hand (tools\add-mod.ps1)."

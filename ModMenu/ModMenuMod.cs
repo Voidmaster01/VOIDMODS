@@ -6,7 +6,7 @@
 //   MODS panel (a ModPanel from ModConfigs) with:
 //     - INSTALLED MODS: an ON/OFF switch for each mod (InstalledMods.cs: Mods <-> Mods\Disabled),
 //     - GET MODS: approved mods from the VOIDMODS list on GitHub, with INSTALL / UPDATE buttons (Browser.cs,
-//       ModList.cs, WebFetch.cs, Installer.cs). The list is NOT part of the mod or of any release: it is downloaded
+//       ModList.cs, WebFetch.cs, Installer.cs, ZipInstall.cs). The list is NOT part of the mod or of any release: it is downloaded
 //       from GitHub in the background EVERY time the game starts (no setting turns that off; Voidmaster01's decision),
 //     - a shortcut to ModConfigs' Key Binds page (key binds and the DANGER ZONE live in ModConfigs, so they work
 //       even without the Mod Menu; Voidmaster01's decision).
