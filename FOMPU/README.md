@@ -5,9 +5,18 @@ it shows the approved mod list, installs / updates / switches off / removes mods
 is no restart step), and has a **PLAY** button. It reads the same list (`registry/mods.json`), checks every download
 against the listed SHA-256 fingerprint, and uses the same zip rules (`ModMenu\ZipInstall.cs` is compiled into both).
 
-**Status: first slice (not released).** Done: game folder, the live list, install / update / switch on-off / remove / play,
-needed mods installed first, a one-time offer to install **ModConfigs**. Not yet: a settings ("Mod configs") tab, installing
-MelonLoader, an icon, a version number.
+**Status: not released.** Done: **instances** (saved game folders like Prism's: add, rename, forget, copy into a new empty
+folder; each has its own Mods; the game keeps saves outside its folder, so instances share progress), the live list, install /
+update / switch on-off / remove / play, needed mods installed first, a one-time offer to install **ModConfigs**, a warning
+before installing a mod made for another game build, an **"i" button** that explains why antivirus programs may warn, and
+**Discord Rich Presence** (general text only, with an on/off switch; dormant until an Application ID is set). Not yet: the
+settings ("Mod configs") tab, installing MelonLoader, an icon, a version number.
+
+### Why Windows or your antivirus may warn about FOMPU
+It is not code-signed (Windows shows "Unknown publisher"), it is new and little used, and it does things malware also does:
+it downloads files, moves files in a game folder and starts another program (the game). A warning doesn't prove it is harmful and
+no warning wouldn't prove it is safe: compare the SHA-256 fingerprint shown by the "i" button with the one on the release page,
+or read the source here and build it yourself (`build-fompu.ps1`). Please don't switch your antivirus off.
 
 - Build: `pwsh -NoProfile -File build-fompu.ps1` (no game and no .NET SDK needed) -> `FOMPU\bin\FOMPU.exe`.
 - It targets the .NET Framework 4.x built into Windows 10/11, so players install nothing extra.

@@ -1,8 +1,9 @@
 // MainForm.cs - part of FOMPU: the window.
 //
 // WHAT IT SHOWS
-//   Top:    the game folder (found automatically when FOMPU sits in it, remembered after BROWSE), and whether the game
-//           is running (nothing can be installed or changed then).
+//   Top:    the INSTANCE drop-down (saved game folders, see Instances.cs) with ADD / RENAME / FORGET / COPY, the "i"
+//           button that explains why antivirus programs may warn about FOMPU, the selected folder, whether its game
+//           is running (nothing can be installed or changed then), and the Discord switch.
 //   Tab MODS: the approved list from GitHub with what is on this PC, and buttons INSTALL / UPDATE, SWITCH ON/OFF,
 //           REMOVE and PLAY. Every change goes through Core.cs (the same rules as the in-game Mod Menu).
 //   Bottom: a plain-words log of what happened.
@@ -12,8 +13,9 @@
 //   the second thread asks the window to do it with BeginInvoke (UI() below). That is the rule for every window library.
 //
 // HOW TO RUN IT   FOMPU.exe            (put it in the game folder, or press BROWSE once)
-//                 FOMPU.exe --game "D:\Games\FNAF Online"       (a game folder to use, also remembered)
+//                 FOMPU.exe --game "D:\Games\FNAF Online"       (a game folder to use, added as an instance)
 //                 FOMPU.exe --list list.json                     (a local list instead of GitHub; for testing)
+//                 FOMPU.exe --data "D:\x"                        (keep FOMPU's own settings there; for testing)
 
 using System;
 using System.Collections.Generic;
@@ -30,15 +32,26 @@ namespace Fompu
     {
         private static readonly Color Purple = Color.FromArgb(150, 90, 230);
         private readonly string[] args;
+        // Put the Discord Application ID here once it exists (a public number from discord.com/developers, not a secret),
+        // or put it alone in a file "discord-id.txt" in FOMPU's data folder. Empty = no Discord status at all.
+        private const string DiscordClientId = "";
+        private Settings settings;
+        private Presence presence;
+        private bool loadingInstances;
         private Game game;
         private List<Mod> mods;                  // the list, or null while loading / after a failure
         private string listError;
         private string localList;                // --list: a local file instead of GitHub
         private bool busy;
         private bool askedConfigsHub;
+        private int installedCount;              // how many listed mods are on this PC (counted when the list is drawn, not every 2 s)
 
-        private readonly TextBox gamePath = new TextBox { ReadOnly = true, Dock = DockStyle.Fill };
-        private readonly Label gameState = new Label { AutoSize = true, Padding = new Padding(8, 6, 0, 0) };
+        private readonly ComboBox instanceBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+        private readonly Label gamePath = new Label { AutoSize = false, Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Color.DimGray, Padding = new Padding(0, 4, 0, 0) };
+        private readonly Label gameState = new Label { AutoSize = true, Padding = new Padding(8, 4, 0, 0) };
+        private readonly CheckBox discordBox = new CheckBox { Text = "Show on Discord", AutoSize = true, Checked = true };
+        private readonly Label infoIcon = new Label { Text = "\u24D8", AutoSize = true, Font = new Font("Segoe UI Symbol", 14f), ForeColor = Color.FromArgb(150, 90, 230), Cursor = Cursors.Hand, Padding = new Padding(4, 0, 0, 0) };
+        private readonly ToolTip tip = new ToolTip { AutoPopDelay = 32000, InitialDelay = 150, ReshowDelay = 100, ShowAlways = true };   // ShowAlways: also while another window is in front
         private readonly Label banner = new Label { Dock = DockStyle.Top, Height = 0, ForeColor = Color.White, BackColor = Color.FromArgb(150, 60, 60), Padding = new Padding(8, 6, 8, 0) };
         private readonly ListView listView = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false };
         private readonly Label detail = new Label { Dock = DockStyle.Bottom, Height = 70, Padding = new Padding(6) };
@@ -58,18 +71,32 @@ namespace Fompu
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.5f);
 
-            // ---- top: game folder ----
-            var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 38, ColumnCount = 4, Padding = new Padding(6, 6, 6, 0) };
+            // ---- top: instances (two rows) ----
+            var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 74, ColumnCount = 7, RowCount = 2, Padding = new Padding(6, 6, 6, 0) };
             top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            top.Controls.Add(new Label { Text = "Game folder:", AutoSize = true, Padding = new Padding(0, 6, 6, 0) }, 0, 0);
-            top.Controls.Add(gamePath, 1, 0);
-            var browse = new Button { Text = "BROWSE...", AutoSize = true };
-            browse.Click += delegate { Browse(); };
-            top.Controls.Add(browse, 2, 0);
-            top.Controls.Add(gameState, 3, 0);
+            for (int i = 0; i < 5; i++) top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            top.Controls.Add(new Label { Text = "Instance:", AutoSize = true, Padding = new Padding(0, 6, 6, 0) }, 0, 0);
+            top.Controls.Add(instanceBox, 1, 0);
+            var add = new Button { Text = "ADD...", AutoSize = true };
+            var rename = new Button { Text = "RENAME", AutoSize = true };
+            var forget = new Button { Text = "FORGET", AutoSize = true };
+            var copy = new Button { Text = "COPY...", AutoSize = true };
+            add.Click += delegate { OnAddInstance(); };
+            rename.Click += delegate { OnRenameInstance(); };
+            forget.Click += delegate { OnForgetInstance(); };
+            copy.Click += delegate { OnCopyInstance(); };
+            top.Controls.Add(add, 2, 0); top.Controls.Add(rename, 3, 0); top.Controls.Add(forget, 4, 0); top.Controls.Add(copy, 5, 0);
+            top.Controls.Add(infoIcon, 6, 0);
+            top.Controls.Add(gamePath, 1, 1);
+            top.Controls.Add(gameState, 2, 1); top.SetColumnSpan(gameState, 4);
+            top.Controls.Add(discordBox, 6, 1);
+            instanceBox.SelectedIndexChanged += delegate { if (!loadingInstances) SelectInstance(instanceBox.SelectedItem as Instance); };
+            discordBox.CheckedChanged += delegate { if (settings != null) { settings.DiscordOn = discordBox.Checked; settings.Save(); } UpdatePresence(); };
+            // The antivirus button: the text shows when the mouse rests on it and also opens on a click (a tooltip
+            // disappears after about 30 seconds; the window stays).
+            tip.SetToolTip(infoIcon, AntivirusText());
+            infoIcon.Click += delegate { MessageBox.Show(AntivirusText(), "Why might my antivirus warn about FOMPU?"); };
 
             // ---- the MODS tab ----
             listView.Columns.Add("Mod", 190);
@@ -104,48 +131,167 @@ namespace Fompu
         // ---------------------------------------------------------------- starting up
         private void Start()
         {
+            string dataDir = null, gameArg = null;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "--list") localList = args[i + 1];
-                if (args[i] == "--game") SetGame(args[i + 1]);
+                if (args[i] == "--game") gameArg = args[i + 1];
+                if (args[i] == "--data") dataDir = args[i + 1];
             }
-            if (game == null) SetGame(Saved());
-            if (game == null) SetGame(AppDomain.CurrentDomain.BaseDirectory);   // FOMPU.exe sitting in the game folder
-            if (game == null) SetGame(Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')).FullName);
-            if (game == null) Say("Press BROWSE and pick the game's folder (the one with \"FNAF Online Multiplayer.exe\").");
+            settings = new Settings(dataDir);
+            discordBox.Checked = settings.DiscordOn;
+            presence = new Presence("discord-ipc-");
+            FormClosing += delegate { presence.Stop(); };
+            // Instances: the saved ones, plus --game, plus the folder FOMPU.exe sits in (or the one above it).
+            if (gameArg != null) { Instance i = settings.Add(gameArg, null); if (i != null) settings.Selected = i.Folder; }
+            string here = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            if (settings.Instances.Count == 0) settings.Add(here, null);
+            if (settings.Instances.Count == 0) { DirectoryInfo up = Directory.GetParent(here); if (up != null) settings.Add(up.FullName, null); }
+            FillInstances();
+            if (game == null) Say("Press ADD... and pick a game folder (the one with \"FNAF Online Multiplayer.exe\").");
             clock.Start();
             RefreshGameState();
             LoadList();
         }
 
-        private static string SettingsFile { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FOMPU", "game.txt"); } }
-
-        private static string Saved()
+        // Puts the instances in the drop-down and selects the remembered one.
+        private void FillInstances()
         {
-            try { return File.Exists(SettingsFile) ? File.ReadAllText(SettingsFile).Trim() : null; } catch { return null; }
+            loadingInstances = true;
+            instanceBox.Items.Clear();
+            foreach (Instance i in settings.Instances) instanceBox.Items.Add(i);
+            Instance sel = settings.Find(settings.Selected) ?? (settings.Instances.Count > 0 ? settings.Instances[0] : null);
+            loadingInstances = false;
+            if (sel != null) { loadingInstances = true; instanceBox.SelectedItem = sel; loadingInstances = false; }
+            SelectInstance(sel);
         }
 
-        private void SetGame(string folder)
+        private void SelectInstance(Instance i)
         {
-            if (!Game.Looks(folder)) return;
-            game = new Game(folder.TrimEnd('\\'));
-            gamePath.Text = game.Folder;
-            try { Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)); File.WriteAllText(SettingsFile, game.Folder); } catch { }
-            if (!game.HasMelonLoader)
-                banner.Text = "MelonLoader isn't installed in this game folder, so mods can't load yet. Install MelonLoader 0.7.3 first (FOMPU can't do that yet).";
-            banner.Height = game.HasMelonLoader ? 0 : 34;
+            game = i == null ? null : new Game(i.Folder);
+            if (i != null) { settings.Selected = i.Folder; settings.Save(); }
+            gamePath.Text = i == null ? "" : i.Folder + "   (game build " + GameVersion.Of(i.Folder) + ")";
+            bool ml = game == null || game.HasMelonLoader;
+            if (!ml) banner.Text = "MelonLoader isn't installed in this game folder, so mods can't load yet. Install MelonLoader 0.7.3 first (FOMPU can't do that yet).";
+            banner.Height = ml ? 0 : 34;
+            askedConfigsHub = false;
+            RefreshGameState();
+            Rebuild();
+            OfferConfigsHub();
         }
 
-        private void Browse()
+        private void OnAddInstance()
         {
-            using (var d = new FolderBrowserDialog { Description = "Pick the game's folder (the one with FNAF Online Multiplayer.exe)" })
+            using (var d = new FolderBrowserDialog { Description = "Pick a game folder (the one with FNAF Online Multiplayer.exe)" })
             {
                 if (d.ShowDialog() != DialogResult.OK) return;
-                if (!Game.Looks(d.SelectedPath)) { MessageBox.Show("That folder has no \"FNAF Online Multiplayer.exe\" in it."); return; }
-                SetGame(d.SelectedPath);
-                RefreshGameState();
-                Rebuild();
+                Instance i = settings.Add(d.SelectedPath, null);
+                if (i == null) { MessageBox.Show("That folder has no \"FNAF Online Multiplayer.exe\" in it."); return; }
+                settings.Selected = i.Folder;
+                FillInstances();
             }
+        }
+
+        private void OnRenameInstance()
+        {
+            Instance i = instanceBox.SelectedItem as Instance;
+            if (i == null) return;
+            string name = Ask("Rename instance", "A name for this game folder:", i.Name);
+            if (string.IsNullOrWhiteSpace(name)) return;
+            i.Name = name.Trim();
+            settings.Save();
+            FillInstances();
+        }
+
+        // FORGET only takes the instance off FOMPU's list. The folder and everything in it stay exactly as they are.
+        private void OnForgetInstance()
+        {
+            Instance i = instanceBox.SelectedItem as Instance;
+            if (i == null) return;
+            if (MessageBox.Show("Forget \"" + i.Name + "\"?\n\nOnly FOMPU's list changes. The game folder is not touched.", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            settings.Instances.Remove(i);
+            settings.Selected = "";
+            settings.Save();
+            FillInstances();
+        }
+
+        // COPY makes a new instance by copying the whole selected game folder into a NEW, EMPTY folder.
+        private void OnCopyInstance()
+        {
+            Instance src = instanceBox.SelectedItem as Instance;
+            if (src == null || busy) return;
+            if (new Game(src.Folder).IsRunning()) { MessageBox.Show("Close the game first: copying a running game would copy half-written files."); return; }
+            using (var d = new FolderBrowserDialog { Description = "Make or pick a NEW, EMPTY folder for the copy of \"" + src.Name + "\"" })
+            {
+                if (d.ShowDialog() != DialogResult.OK) return;
+                string dest = d.SelectedPath;
+                long size;
+                try { size = Copier.SizeOf(src.Folder); } catch (Exception e) { MessageBox.Show("Couldn't measure the folder: " + e.Message); return; }
+                if (MessageBox.Show("Copy about " + (size / (1024 * 1024)) + " MB to\n" + dest + "\n\nThe copy gets its own Mods and settings files. Your saves are kept by the game outside its folder, so all instances share them.", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                Say("Copying " + src.Name + "...");
+                Work("Copying", delegate
+                {
+                    Copier.CopyGame(src.Folder, dest, delegate (string line) { UI(delegate { Say(line); }); });
+                    UI(delegate
+                    {
+                        Instance made = settings.Add(dest, src.Name + " copy");
+                        if (made != null) { settings.Selected = made.Folder; FillInstances(); }
+                    });
+                });
+            }
+        }
+
+        // A tiny "type a text" window (WinForms has none built in).
+        private static string Ask(string title, string question, string start)
+        {
+            using (var f = new Form { Text = title, Width = 420, Height = 150, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
+            {
+                var box = new TextBox { Left = 12, Top = 36, Width = 380, Text = start };
+                var ok = new Button { Text = "OK", Left = 236, Top = 70, Width = 75, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "Cancel", Left = 317, Top = 70, Width = 75, DialogResult = DialogResult.Cancel };
+                f.Controls.AddRange(new Control[] { new Label { Text = question, Left = 12, Top = 12, AutoSize = true }, box, ok, cancel });
+                f.AcceptButton = ok; f.CancelButton = cancel;
+                return f.ShowDialog() == DialogResult.OK ? box.Text : null;
+            }
+        }
+
+        // The text of the antivirus "i" button. It says WHY a warning can appear; it does not claim FOMPU is safe.
+        private static string AntivirusText()
+        {
+            string fingerprint = "(unavailable)";
+            try
+            {
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    fingerprint = BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(System.Reflection.Assembly.GetExecutingAssembly().Location))).Replace("-", "").ToLowerInvariant();
+            }
+            catch { }
+            return "Why Windows or your antivirus may warn about FOMPU\r\n\r\n" +
+                "- It is not code-signed. Signing costs money, so Windows can't tell who made it (SmartScreen says \"Unknown publisher\").\r\n" +
+                "- It is a new, little-used program, and antivirus programs are suspicious of those until many people have run them.\r\n" +
+                "- It does things malware also does: it downloads files from the internet, moves files in a game folder, and starts another program (the game).\r\n\r\n" +
+                "A warning doesn't prove FOMPU is harmful, and no warning wouldn't prove it is safe. Please don't switch your antivirus off.\r\n\r\n" +
+                "How to check your copy:\r\n" +
+                "- This copy's SHA-256 fingerprint is:\r\n  " + fingerprint + "\r\n  Compare it with the one on FOMPU's release page on GitHub (Voidmaster01/VOIDMODS).\r\n" +
+                "- The source code is public in that repository (the FOMPU folder), so you can read it or build it yourself.\r\n" +
+                "- If Defender flags it, you can send the file to Microsoft as a false positive (security.microsoft.com/filesubmission).";
+        }
+
+        // Updates the Discord status. While the game itself runs, FOMPU shows nothing (the game has its own Discord
+        // support, and two statuses would clash). The text is general: no folder names, no instance names.
+        private void UpdatePresence()
+        {
+            if (presence == null) return;
+            string id = DiscordClientId;
+            try
+            {
+                string file = Path.Combine(settings.Dir, "discord-id.txt");
+                if (id.Length == 0 && File.Exists(file)) id = File.ReadAllText(file).Trim();
+            }
+            catch { }
+            if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"^\d{17,20}$")) id = "";   // an Application ID is 17-20 digits
+            int installed = installedCount;
+            bool gameRuns = game != null && game.IsRunning();
+            presence.Set(id, discordBox.Checked && !gameRuns, "Managing FNAF Online mods", mods == null ? "Browsing the mod list" : installed + (installed == 1 ? " mod installed" : " mods installed"));
         }
 
         // ---------------------------------------------------------------- the list
@@ -184,6 +330,7 @@ namespace Fompu
         {
             string keep = Selected() != null ? Selected().Id : null;
             listView.Items.Clear();
+            installedCount = 0;
             if (mods == null) { detail.Text = listError ?? ""; UpdateButtons(); return; }
             foreach (Mod m in mods)
             {
@@ -193,6 +340,7 @@ namespace Fompu
                     : f.SameAsList ? "installed, up to date" : "installed, differs from the list: UPDATE";
                 var item = new ListViewItem(new[] { m.Name, m.Author, m.Version, state }) { Tag = m };
                 if (f.State == Where.On && !f.SameAsList) item.ForeColor = Purple;
+                if (f.State != Where.NotInstalled) installedCount++;
                 listView.Items.Add(item);
                 if (m.Id == keep) item.Selected = true;
             }
@@ -226,6 +374,7 @@ namespace Fompu
 
         private void RefreshGameState()
         {
+            UpdatePresence();
             if (game == null) { gameState.Text = "no game folder"; return; }
             bool running = game.IsRunning();
             gameState.Text = running ? "Game is RUNNING: close it to change mods" : "Game is closed";
@@ -234,7 +383,17 @@ namespace Fompu
         }
 
         // ---------------------------------------------------------------- buttons
-        private void OnInstall() { Mod m = Selected(); if (m != null) Do("Installing " + m.Name, m, InstallWithRequirements); }
+        private void OnInstall()
+        {
+            Mod m = Selected();
+            if (m == null || game == null) return;
+            // The mod's file name says which game build it was made for. Warn before putting it in another build.
+            string built = GameVersion.BuiltFor(m.File), have = GameVersion.Of(game.Folder);
+            if (built.Length > 0 && have != "unknown" && !string.Equals(built, "FOMP" + have, StringComparison.OrdinalIgnoreCase)
+                && MessageBox.Show(m.Name + " " + m.Version + " was made for game build " + built.Substring(4) + ", but this instance is build " + have + ".\n\nIt may not work. Install anyway?", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes)
+                return;
+            Do("Installing " + m.Name, m, InstallWithRequirements);
+        }
 
         private void OnSwitch()
         {
