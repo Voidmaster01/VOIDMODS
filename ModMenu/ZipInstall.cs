@@ -25,6 +25,10 @@
 //
 // THREADS
 //   Runs on the background thread of the install job (no Unity calls here; only files and bytes).
+//
+// ONE COPY OF THE RULES
+//   This file is compiled twice: into ModMenu (inside the game) and into FOMPU, the outside-the-game manager (FOMPU\).
+//   It therefore uses only what both .NET versions have, and needs a class Installer with Sha256Of(byte[]) next to it.
 
 using System;
 using System.Collections.Generic;
@@ -176,7 +180,8 @@ namespace ModMenu
                 Directory.CreateDirectory(Path.GetDirectoryName(full));
                 string temp = full + ".download";
                 File.WriteAllBytes(temp, x.Value);
-                File.Move(temp, full, true);                                // true = replace an existing readme
+                if (File.Exists(full)) File.Delete(full);                   // an existing readme is replaced (the overload File.Move(a, b, true)
+                File.Move(temp, full);                                      // doesn't exist on .NET Framework, which FOMPU also compiles this for)
                 written++;
             }
             return written + " extra file(s) written" + (kept > 0 ? ", " + kept + " kept as the player had them" : "");
