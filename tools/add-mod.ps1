@@ -11,7 +11,9 @@
   the list holds the fingerprint of one exact file.
 
   OPTIONS
-    -Url       the direct download link of the .dll (a GitHub release asset link). Required.
+    -Url       the direct download link of the .dll or .zip (a GitHub release asset link). Required.
+               A .zip may hold the .dll plus readme, default config, pictures and sounds. The tool reads it as data,
+               works out where each file goes (lib\ModZip.ps1 explains the rules) and writes that plan into the list.
     -About     one line shown under the mod's name.
     -Page      a web page about the mod (its repo or release page).
     -News:"- text"  (keep the colon, or a text starting with a dash is read as an option) what is new in this version, written by you. Shown in the game under WHAT'S NEW. Wins over -AutoNews.
@@ -24,8 +26,9 @@
     PowerShell 7 and an internet connection. It never RUNS the downloaded mod: it only reads it as data.
 
   HOW IT WORKS
-    1. Downloads the DLL into a new, empty temporary folder.
-    2. Computes its SHA-256 fingerprint (Get-FileHash).
+    1. Downloads the DLL or zip into a new, empty temporary folder.
+    2. Computes its SHA-256 fingerprint (Get-FileHash). For a zip: finds the one .dll in it, takes only that out (to
+       read it), and makes the install plan; files it won't install are listed as "ignored".
     3. Reads the mod's [MelonInfo] (id, version, author) and [MelonAdditionalDependencies] (what it needs) from the
        DLL's metadata with System.Reflection.Metadata, the .NET library for reading compiled code without loading it.
     4. Writes the entry into registry\mods.json (replacing an older entry with the same id) and shows it.
@@ -50,7 +53,8 @@ $listPath = Join-Path $repo 'registry\mods.json'
 if (-not $Url.StartsWith('https://')) { Write-Output 'The -Url must start with https://'; exit 1 }
 # The file name is the last part of the link ("TheirMod.dll"). Uri.Segments splits the link at each "/".
 $fileName = [Uri]::UnescapeDataString(([Uri]$Url).Segments[-1])
-if ($fileName -notmatch '^[A-Za-z0-9._-]+\.dll$') { Write-Output "The link must end in a plain .dll file name (got '$fileName')."; exit 1 }
+if ($fileName -notmatch '^[A-Za-z0-9._-]+\.(dll|zip)$') { Write-Output "The link must end in a plain .dll or .zip file name (got '$fileName')."; exit 1 }
+$isZip = $fileName.EndsWith('.zip')
 
 # ---- 1. Download into a new empty folder (downloaded files are untrusted, so they get their own folder) ----
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('add-mod-' + [guid]::NewGuid().ToString('N'))
@@ -59,8 +63,25 @@ $dll = Join-Path $tmp $fileName
 Write-Output "Downloading $Url"
 Invoke-WebRequest -Uri $Url -OutFile $dll -UseBasicParsing
 
-# ---- 2. Fingerprint ----
+# ---- 2. Fingerprint (of the downloaded file: the whole zip for a zip) ----
 $sha = (Get-FileHash -Algorithm SHA256 $dll).Hash.ToLowerInvariant()
+
+# A zip: find the mod DLL inside and take it out into the temp folder; everything below reads THAT file. The plan needs
+# the mod's id (for the installed file name), which is in the DLL, so the zip is read twice: once with a stand-in
+# name to get the DLL, once more with the real id.
+. (Join-Path $PSScriptRoot 'lib/ModScan.ps1')    # the dot loads the functions from that file
+. (Join-Path $PSScriptRoot 'lib/ModZip.ps1')
+$plan = $null
+$zipAsset = $dll
+if ($isZip) {
+    $dll = Join-Path $tmp 'the-mod-inside.dll'
+    try {
+        $null = Get-ModZipPlan -ZipPath $zipAsset -Id 'Mod' -DllOut $dll
+        $realId = if ($Id) { $Id } else { (Get-ModScan -Path $dll).Id }
+        $plan = Get-ModZipPlan -ZipPath $zipAsset -Id $realId -DllOut $dll
+    }
+    catch { Write-Output "This zip can't be listed: $($_.Exception.Message)."; exit 1 }
+}
 
 # ---- 3. Read [MelonInfo] and [MelonAdditionalDependencies] / [MelonOptionalDependencies] from the metadata ----
 # An attribute's arguments are stored as a "blob" of bytes: 01 00 (a marker), then each argument. A text argument is
@@ -125,6 +146,7 @@ $entry = [ordered]@{
     file     = $fileName
     url      = $Url
     sha256   = $sha
+    zip      = $null
     requires = @($(if ($null -ne $Requires) { $Requires } else { $deps }) | Where-Object { $_ })
     page     = $Page
     autoNews = $false
@@ -132,10 +154,19 @@ $entry = [ordered]@{
 }
 
 # ---- 4. Note what this approved file can do (before anything is written), for check-updates.ps1 ----
-. (Join-Path $PSScriptRoot 'lib/ModScan.ps1')    # the dot loads the functions from that file
 $scan = $null
 try { $scan = Get-ModScan -Path $dll }
 catch { Write-Output "WARNING: no footprint ($($_.Exception.Message)); every later update of this mod will be held." }
+if ($plan) {
+    $entry.zip = [ordered]@{ dll = $plan.Dll; extras = @($plan.Extras) }
+    # The extra files join the footprint, so a new or renamed extra in a later version is HELD by the daily check.
+    if ($scan) { $scan.Footprint = @($scan.Footprint + (Get-ModZipFootprint $plan) | Sort-Object) }
+    Write-Output ''
+    Write-Output "ZIP: the mod DLL '$($plan.Dll.from)' will be installed as '$($plan.Dll.to)'."
+    foreach ($x in $plan.Extras) { Write-Output "     also installed: $($x.from) -> Mods\$($x.to -replace '/', '\')" }
+    foreach ($x in $plan.Ignored) { Write-Output "     NOT installed:  $x" }
+}
+else { $entry.Remove('zip') }    # a plain .dll has no install plan: leave the field out of the list
 
 # ---- 5. Write the list ----
 if (Test-Path $listPath) { $list = Get-Content $listPath -Raw | ConvertFrom-Json }
@@ -163,7 +194,7 @@ elseif ($entry.autoNews) {
 $mods = @($list.mods | Where-Object { $_.id -ne $entry.id }) + [pscustomobject]$entry
 $list.mods = @($mods | Sort-Object id)
 # ConvertTo-Json: -Depth 5 so nested lists are written out in full; the file is saved as UTF-8 without a BOM.
-[IO.File]::WriteAllText($listPath, ($list | ConvertTo-Json -Depth 5) + "`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($listPath, ($list | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
 
 if ($scan) { Save-ModFootprint -RegistryDir (Join-Path $repo 'registry') -Scan $scan -Id $entry.id -Sha256 $sha }
 
@@ -171,4 +202,4 @@ Remove-Item -Recurse -Force $tmp   # our own temporary folder from step 1
 Write-Output ''
 Write-Output $(if ($old.Count) { "UPDATED $($entry.id): $($old[0].version) -> $($entry.version)" } else { "ADDED $($entry.id) $($entry.version)" })
 [pscustomobject]$entry | Format-List | Out-String | Write-Output
-Write-Output "Now commit registry\mods.json and registry\footprints\$($entry.id).json and push them."
+Write-Output "Now commit registry\mods.json and registry\footprints\$(Get-SafeId $entry.id).json and push them."

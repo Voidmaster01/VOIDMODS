@@ -27,8 +27,8 @@ body:
   - type: input
     id: download
     attributes:
-      label: Direct download link of the .dll
-      description: A GitHub release asset link that ends in .dll (right-click the file on your release page -> Copy link).
+      label: Direct download link of the .dll or .zip
+      description: A GitHub release asset link that ends in .dll or .zip (right-click the file on your release page -> Copy link). A zip may hold the .dll plus a readme, default settings, pictures and sounds; it must hold exactly one .dll and use plain file names (letters, digits, . _ -). Programs and scripts in a zip are never installed.
       placeholder: https://github.com/you/yourmod/releases/download/v1.0.0/YourMod.dll
     validations:
       required: true

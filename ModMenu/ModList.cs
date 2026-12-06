@@ -12,6 +12,7 @@
 //                 "about": "one line", "file": "Voidcons.dll", "url": "https://github.com/.../Voidcons.dll",
 //                 "sha256": "64 hex characters", "requires": ["ModConfigs"], "page": "https://...",
 //                 "autoNews": true, "news": "what is new in this version" } ] }
+//   A mod released as a .zip has "file": "Thing.zip" and an extra "zip" plan: see ZipInstall.cs.
 //   "id" is the mod's name in its [MelonInfo] line: that is how ModMenu finds the installed copy and its version.
 //
 // TESTING WITHOUT GITHUB
@@ -41,9 +42,14 @@ namespace ModMenu
         public string Author;
         public string Version;   // the approved version, e.g. "1.0.0"
         public string About;     // one line about the mod
-        public string File;      // file name in the Mods folder, e.g. "Voidcons.dll"
+        public string File;      // the downloaded file's name: "Voidcons.dll", or "Thing.zip" for a zip release
         public string Url;       // where to download that exact file
-        public string Sha256;    // fingerprint of the approved file (lower case hex)
+        public string Sha256;    // fingerprint of the downloaded file, the whole zip for a zip (lower case hex)
+        public ZipPlan Zip;      // only for a .zip: what to take out of it and where it goes (see ZipInstall.cs)
+        // The mod DLL's file name in the Mods folder: the file itself, or the plan's "to" for a zip.
+        public string InstallName { get { return Zip != null ? Zip.DllTo : File; } }
+        // The fingerprint of the mod DLL as it sits in Mods (for a zip that is the DLL inside, not the zip).
+        public string InstalledSha256 { get { return Zip != null ? Zip.DllSha256.ToLowerInvariant() : Sha256; } }
         public string Page;      // a web page about the mod (may be empty)
         public string News;      // what is new in the listed version (plain text, may be empty)
         public string[] Requires = new string[0]; // ids of mods it needs
@@ -94,10 +100,10 @@ namespace ModMenu
             return null;
         }
 
-        // A file name is just letters, digits, . _ - and ends in .dll (no folders: a list entry can't write
+        // A file name is just letters, digits, . _ - and ends in .dll or .zip (no folders: a list entry can't write
         // anywhere except the Mods folder). A fingerprint is exactly 64 hex digits.
-        // Regex: ^ = start, [A-Za-z0-9._-]+ = one or more of those characters, \.dll = ".dll", $ = end.
-        private static readonly Regex SafeFile = new Regex(@"^[A-Za-z0-9._-]+\.dll$", RegexOptions.IgnoreCase);
+        // Regex: ^ = start, [A-Za-z0-9._-]+ = one or more of those characters, \.(dll|zip) = ".dll" or ".zip", $ = end.
+        private static readonly Regex SafeFile = new Regex(@"^[A-Za-z0-9._-]+\.(dll|zip)$", RegexOptions.IgnoreCase);
         private static readonly Regex Hex64 = new Regex("^[0-9a-fA-F]{64}$");
 
         // Reads the JSON. Broken entries are skipped (and logged) so one bad entry can't hide the whole list.
@@ -149,6 +155,7 @@ namespace ModMenu
             };
             if (string.IsNullOrEmpty(m.Name))
                 m.Name = m.Id;
+            m.Zip = ReadZip(e);
             JsonElement req;
             if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty("requires", out req) && req.ValueKind == JsonValueKind.Array)
             {
@@ -159,6 +166,19 @@ namespace ModMenu
                 m.Requires = r.ToArray();
             }
             return m;
+        }
+
+        // The "zip" install plan of an entry, or null when it has none (or it isn't readable; Check() then refuses a .zip).
+        private static ZipPlan ReadZip(JsonElement e)
+        {
+            JsonElement z, dll, extras;
+            if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("zip", out z) || z.ValueKind != JsonValueKind.Object) return null;
+            if (!z.TryGetProperty("dll", out dll) || dll.ValueKind != JsonValueKind.Object) return null;
+            var p = new ZipPlan { DllFrom = Text(dll, "from"), DllTo = Text(dll, "to"), DllSha256 = Text(dll, "sha256") };
+            if (z.TryGetProperty("extras", out extras) && extras.ValueKind == JsonValueKind.Array)
+                foreach (JsonElement x in extras.EnumerateArray())
+                    p.Extras.Add(new[] { Text(x, "from"), Text(x, "to") });
+            return p;
         }
 
         // News can come from someone's release notes, so it is limited here too: no control characters except line
@@ -189,7 +209,13 @@ namespace ModMenu
         {
             if (string.IsNullOrEmpty(m.Id)) return "no id";
             if (string.IsNullOrEmpty(m.Version)) return "no version";
-            if (m.File == null || !SafeFile.IsMatch(m.File)) return "the file name must be a plain name ending in .dll";
+            if (m.File == null || !SafeFile.IsMatch(m.File)) return "the file name must be a plain name ending in .dll or .zip";
+            if (m.File.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                string plan = ZipInstall.CheckPlan(m.Zip);   // a zip without a good install plan is never installed
+                if (plan != null) return plan;
+            }
+            else m.Zip = null;                               // a plain .dll has no plan
             if (m.Url == null) return "no download link";
             bool https = m.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
             bool file = test && m.Url.StartsWith("file://", StringComparison.OrdinalIgnoreCase);

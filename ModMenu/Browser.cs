@@ -209,7 +209,7 @@ namespace ModMenu
             if (!f.On) return State.Off;
             if (f.LoadedVersion == null)
                 // In Mods but not loaded (added after the game started): the fingerprint tells if it is this version.
-                return Installer.Sha256OfFile(f.Path) == m.Sha256 ? State.UpToDate : State.Update;
+                return Installer.Sha256OfFile(f.Path) == m.InstalledSha256 ? State.UpToDate : State.Update;
             int c = Installer.CompareVersions(m.Version, f.LoadedVersion);
             return c > 0 ? State.Update : c < 0 ? State.Newer : State.UpToDate;
         }

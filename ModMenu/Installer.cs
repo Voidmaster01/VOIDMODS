@@ -4,7 +4,8 @@
 //   - Where(): where a listed mod's file is now (Mods = on, Mods\Disabled or .dll.dis = off), and which version
 //     MelonLoader loaded this session.
 //   - Install(): downloads the approved file, checks its SHA-256 fingerprint against the list, and only if it
-//     matches puts it in the Mods folder. An older copy is MOVED to <game>\UserData\ModMenu\Backups first, so an
+//     matches puts it in the Mods folder. For a .zip release the mod DLL (and any sounds/readme listed in its install
+//     plan) are taken out of the zip first: ZipInstall.cs. An older copy is MOVED to <game>\UserData\ModMenu\Backups first, so an
 //     update can always be undone by hand (put the backup back into Mods).
 //
 // WHY MOVE INSTEAD OF OVERWRITE
@@ -77,7 +78,7 @@ namespace ModMenu
         {
             if (!Directory.Exists(dir))
                 return null;
-            string exact = Path.Combine(dir, m.File.Substring(0, m.File.Length - 4) + ending); // m.File ends in ".dll"
+            string exact = Path.Combine(dir, m.InstallName.Substring(0, m.InstallName.Length - 4) + ending); // InstallName ends in ".dll"
             if (File.Exists(exact)) return exact;
             string plain = Path.Combine(dir, m.Id + ending);
             if (File.Exists(plain)) return plain;
@@ -112,11 +113,22 @@ namespace ModMenu
                 throw new InvalidOperationException("the downloaded " + m.File + " is NOT the approved file (fingerprint " +
                     got.Substring(0, 12) + "... instead of " + m.Sha256.Substring(0, 12) + "...). Nothing was installed.");
 
+            // A zip: take out exactly the files of the approved install plan (ZipInstall.cs). "data" then becomes the
+            // mod DLL alone, and the extra files (sounds, readme...) are put in place BEFORE the DLL is swapped, so a
+            // problem with them stops the install while the old mod is still untouched.
+            string extrasNote = "";
+            if (m.Zip != null)
+            {
+                ZipInstall.Unpacked zipped = ZipInstall.Unpack(data, m.Zip);
+                extrasNote = " " + ZipInstall.PlaceExtras(Mods, zipped.Extras) + ".";
+                data = zipped.Dll;
+            }
+
             // The new file always gets the list's name (e.g. ModConfigs-1.1.0-FOMP0.9.71-test2.dll), in the folder of
             // the copy it replaces. "old" is that copy, which may have another name (an older version's, or a plain
             // ModConfigs.dll), so updating never leaves two copies of one mod for MelonLoader to load.
             string old = target;
-            string dest = Path.Combine(target != null ? Path.GetDirectoryName(target) : Mods, m.File);
+            string dest = Path.Combine(target != null ? Path.GetDirectoryName(target) : Mods, m.InstallName);
             string temp = dest + ".download";
             File.WriteAllBytes(temp, data);
 
@@ -152,7 +164,7 @@ namespace ModMenu
                 throw;
             }
             MelonLogger.Msg("[ModMenu] Installed " + m.Name + " " + m.Version + " -> " + dest +
-                (backup != null ? " (old copy: " + backup + ")" : "") + ". It loads after a restart.");
+                (backup != null ? " (old copy: " + backup + ")" : "") + "." + extrasNote + " It loads after a restart.");
         }
 
         // Compares two version texts like "1.10.0" and "1.9". +1 = a is newer, -1 = b is newer, 0 = same.

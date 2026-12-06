@@ -201,6 +201,12 @@ function Get-ModScan {
     }
 }
 
+# The mod's id as a name that is safe for a file or folder on Windows (letters, digits . _ - only): "Who's There?" becomes
+# "WhosThere". Used for the footprint file here, and for a zip mod's installed DLL and folders (lib\ModZip.ps1).
+function Get-SafeId([string]$id) {
+    return (($id -replace '[^A-Za-z0-9._-]', '') -replace '^[.\-]+', '')
+}
+
 # Saves the footprint of an APPROVED file next to the list. It must be saved at approval time: when a release asset is
 # replaced later, the old file is gone and can't be scanned any more.
 function Save-ModFootprint {
@@ -208,5 +214,5 @@ function Save-ModFootprint {
     $dir = Join-Path $RegistryDir 'footprints'
     New-Item -ItemType Directory -Force $dir | Out-Null
     $record = [ordered]@{ id = $Id; version = $Scan.Version; sha256 = $Sha256; footprint = @($Scan.Footprint) }
-    [IO.File]::WriteAllText((Join-Path $dir "$Id.json"), ($record | ConvertTo-Json -Depth 4) + "`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $dir "$(Get-SafeId $Id).json"), ($record | ConvertTo-Json -Depth 4) + "`n", [Text.UTF8Encoding]::new($false))
 }

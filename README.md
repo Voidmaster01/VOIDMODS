@@ -91,7 +91,7 @@ dropdown for an enum, color picker for a Color, slider for a value with a range.
 ## Getting your mod into the Mod Menu
 
 Open **[Issues -> New issue -> Submit a mod](../../issues/new?template=submit-mod.yml)** with a direct link to your
-release `.dll`. Voidmaster01 checks every new mod by hand (public source code makes that much faster), **tests it in the
+release `.dll` (or a `.zip` with the `.dll`, a readme, default settings, pictures or sounds in it: [the rules](registry/README.md#zip-releases)). Voidmaster01 checks every new mod by hand (public source code makes that much faster), **tests it in the
 game**, and only then **approves** it and adds it to `registry/mods.json`. The Mod Menu installs only the exact listed
 file, checked by its SHA-256 fingerprint. Newer versions released in the same repository are checked automatically
 every day: one that adds nothing new is listed by itself, anything else waits for Voidmaster01.
