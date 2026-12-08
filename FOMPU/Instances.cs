@@ -14,8 +14,8 @@
 //
 // WHERE THINGS ARE SAVED
 //   <data folder>\instances.txt   one line per instance:  name|folder        (data folder = %APPDATA%\FOMPU, or --data)
-//   <data folder>\settings.txt    key=value lines (selected instance, Discord on/off)
-//   Nothing secret is stored: only folder names and two switches.
+//   <data folder>\settings.txt    key=value lines (selected instance, Discord on/off, dark mode on/off)
+//   Nothing secret is stored: only folder names and a few switches.
 
 using System;
 using System.Collections.Generic;
@@ -37,6 +37,7 @@ namespace Fompu
         public readonly List<Instance> Instances = new List<Instance>();
         public string Selected = "";        // the selected instance's folder
         public bool DiscordOn = true;       // show FOMPU on the player's Discord status (only if an Application ID is set)
+        public bool DarkOn = true;          // dark mode (Theme.cs); on unless the player switched it off
 
         public Settings(string dataDir)
         {
@@ -56,6 +57,7 @@ namespace Fompu
                     {
                         if (line.StartsWith("selected=")) Selected = line.Substring(9);
                         if (line == "discord=0") DiscordOn = false;
+                        if (line == "dark=0") DarkOn = false;
                     }
             }
             catch { }   // a damaged settings file just means "start empty"
@@ -69,7 +71,7 @@ namespace Fompu
                 var sb = new StringBuilder();
                 foreach (Instance i in Instances) sb.AppendLine(i.Name.Replace("|", "/") + "|" + i.Folder);
                 File.WriteAllText(Path.Combine(Dir, "instances.txt"), sb.ToString());
-                File.WriteAllText(Path.Combine(Dir, "settings.txt"), "selected=" + Selected + "\r\ndiscord=" + (DiscordOn ? "1" : "0") + "\r\n");
+                File.WriteAllText(Path.Combine(Dir, "settings.txt"), "selected=" + Selected + "\r\ndiscord=" + (DiscordOn ? "1" : "0") + "\r\ndark=" + (DarkOn ? "1" : "0") + "\r\n");
             }
             catch { }
         }

@@ -4,7 +4,7 @@
 //   Top:    the INSTANCE drop-down (saved game folders, see Instances.cs) with ADD / RENAME / FORGET / COPY, the
 //           "Antivirus warning?" button (hover: why antivirus programs may warn about FOMPU; click: also how to
 //           check your copy), the selected folder, whether its game is running (nothing can be installed or changed
-//           then), and the Discord switch.
+//           then), and the Discord and Dark mode switches (colors: Theme.cs).
 //   Tab MODS: the approved list from GitHub with what is on this PC, and buttons INSTALL / UPDATE, SWITCH ON/OFF,
 //           REMOVE and PLAY. Every change goes through Core.cs (the same rules as the in-game Mod Menu).
 //   Bottom: a plain-words log of what happened.
@@ -31,7 +31,6 @@ namespace Fompu
 {
     internal sealed class MainForm : Form
     {
-        private static readonly Color Purple = Color.FromArgb(150, 90, 230);
         private readonly string[] args;
         // Put the Discord Application ID here once it exists (a public number from discord.com/developers, not a secret),
         // or put it alone in a file "discord-id.txt" in FOMPU's data folder. Empty = no Discord status at all.
@@ -48,9 +47,10 @@ namespace Fompu
         private int installedCount;              // how many listed mods are on this PC (counted when the list is drawn, not every 2 s)
 
         private readonly ComboBox instanceBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-        private readonly Label gamePath = new Label { AutoSize = false, Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Color.DimGray, Padding = new Padding(0, 4, 0, 0) };
+        private readonly Label gamePath = new Label { AutoSize = false, Dock = DockStyle.Fill, AutoEllipsis = true, Padding = new Padding(0, 4, 0, 0) };
         private readonly Label gameState = new Label { AutoSize = true, Padding = new Padding(8, 4, 0, 0) };
         private readonly CheckBox discordBox = new CheckBox { Text = "Show on Discord", AutoSize = true, Checked = true };
+        private readonly CheckBox darkBox = new CheckBox { Text = "Dark mode", AutoSize = true, Checked = true };
         // "\u26A0" is how C# writes the warning-triangle symbol using only plain keyboard characters. The font is
         // "Segoe UI Symbol" because it has that triangle as well as normal letters.
         private readonly Button avButton = new Button { Text = "\u26A0 Antivirus warning?", AutoSize = true, Font = new Font("Segoe UI Symbol", 9.5f), Cursor = Cursors.Hand };
@@ -62,7 +62,7 @@ namespace Fompu
         private readonly Button switchBtn = new Button { Text = "SWITCH OFF", Width = 120, Height = 32 };
         private readonly Button removeBtn = new Button { Text = "REMOVE", Width = 110, Height = 32 };
         private readonly Button refreshBtn = new Button { Text = "REFRESH LIST", Width = 130, Height = 32 };
-        private readonly Button playBtn = new Button { Text = "PLAY", Width = 120, Height = 32, BackColor = Purple, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+        private readonly Button playBtn = new Button { Text = "PLAY", Width = 120, Height = 32, Tag = "accent" };   // "accent": Theme.cs keeps it purple
         private readonly TextBox log = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Bottom, Height = 110 };
         private readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer { Interval = 2000 };
 
@@ -94,13 +94,15 @@ namespace Fompu
             top.Controls.Add(gamePath, 1, 1);
             top.Controls.Add(gameState, 2, 1); top.SetColumnSpan(gameState, 4);
             top.Controls.Add(discordBox, 6, 1);
+            top.Controls.Add(darkBox, 0, 1);
             instanceBox.SelectedIndexChanged += delegate { if (!loadingInstances) SelectInstance(instanceBox.SelectedItem as Instance); };
             discordBox.CheckedChanged += delegate { if (settings != null) { settings.DiscordOn = discordBox.Checked; settings.Save(); } UpdatePresence(); };
+            darkBox.CheckedChanged += delegate { if (settings != null) { settings.DarkOn = darkBox.Checked; settings.Save(); } ApplyTheme(); };
             // The antivirus button. Resting the mouse on it shows the short WHY (a "tooltip", the little box that pops
             // up). Clicking it opens a window with the why AND how to check your copy: that is too long for a tooltip,
             // and a tooltip disappears after about 30 seconds while the window stays.
             tip.SetToolTip(avButton, AntivirusWhy() + "\r\n\r\nClick to see how to check your copy.");
-            avButton.Click += delegate { MessageBox.Show(AntivirusText(), "Why might my antivirus warn about FOMPU?"); };
+            avButton.Click += delegate { Theme.Message(AntivirusText(), "Why might my antivirus warn about FOMPU?"); };
 
             // ---- the MODS tab ----
             listView.Columns.Add("Mod", 190);
@@ -108,6 +110,8 @@ namespace Fompu
             listView.Columns.Add("Listed", 80);
             listView.Columns.Add("On this PC", 330);
             listView.SelectedIndexChanged += delegate { ShowDetail(); };
+            Theme.HookList(listView);
+            listView.Resize += delegate { FillLastColumn(); };
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(4, 6, 4, 0) };
             buttons.Controls.AddRange(new Control[] { installBtn, switchBtn, removeBtn, refreshBtn, playBtn });
             installBtn.Click += delegate { OnInstall(); };
@@ -119,7 +123,7 @@ namespace Fompu
             modsTab.Controls.Add(listView);
             modsTab.Controls.Add(detail);
             modsTab.Controls.Add(buttons);
-            var tabs = new TabControl { Dock = DockStyle.Fill };
+            var tabs = new Tabs { Dock = DockStyle.Fill };
             tabs.TabPages.Add(modsTab);
 
             Controls.Add(tabs);
@@ -130,6 +134,27 @@ namespace Fompu
             // The clock re-checks every 2 s whether the game runs, so the buttons follow.
             clock.Tick += delegate { RefreshGameState(); };
             Shown += delegate { Start(); };
+            ApplyTheme();
+        }
+
+        // Paints the whole window in the current mode, then redraws the parts that pick their own colors.
+        private void ApplyTheme()
+        {
+            Theme.Dark = darkBox.Checked;
+            Theme.Apply(this);
+            gamePath.ForeColor = Theme.Muted;
+            banner.BackColor = Color.FromArgb(150, 60, 60);   // the red warning strip looks the same in both modes
+            banner.ForeColor = Color.White;
+            if (settings != null) { RefreshGameState(); Rebuild(); }
+            Invalidate(true);
+        }
+
+        // Makes the last column reach the right edge, so no unpainted strip is left beside the column titles.
+        private void FillLastColumn()
+        {
+            if (listView.Columns.Count < 4) return;
+            int used = listView.Columns[0].Width + listView.Columns[1].Width + listView.Columns[2].Width;
+            listView.Columns[3].Width = Math.Max(200, listView.ClientSize.Width - used);
         }
 
         // ---------------------------------------------------------------- starting up
@@ -144,6 +169,8 @@ namespace Fompu
             }
             settings = new Settings(dataDir);
             discordBox.Checked = settings.DiscordOn;
+            darkBox.Checked = settings.DarkOn;   // a change here repaints through CheckedChanged
+            FillLastColumn();
             presence = new Presence("discord-ipc-");
             FormClosing += delegate { presence.Stop(); };
             // Instances: the saved ones, plus --game, plus the folder FOMPU.exe sits in (or the one above it).
@@ -177,7 +204,7 @@ namespace Fompu
             gamePath.Text = i == null ? "" : i.Folder + "   (game build " + GameVersion.Of(i.Folder) + ")";
             bool ml = game == null || game.HasMelonLoader;
             if (!ml) banner.Text = "MelonLoader isn't installed in this game folder, so mods can't load yet. Install MelonLoader 0.7.3 first (FOMPU can't do that yet).";
-            banner.Height = ml ? 0 : 34;
+            banner.Height = ml ? 0 : 44;
             askedConfigsHub = false;
             RefreshGameState();
             Rebuild();
@@ -190,7 +217,7 @@ namespace Fompu
             {
                 if (d.ShowDialog() != DialogResult.OK) return;
                 Instance i = settings.Add(d.SelectedPath, null);
-                if (i == null) { MessageBox.Show("That folder has no \"FNAF Online Multiplayer.exe\" in it."); return; }
+                if (i == null) { Theme.Message("That folder has no \"FNAF Online Multiplayer.exe\" in it."); return; }
                 settings.Selected = i.Folder;
                 FillInstances();
             }
@@ -212,7 +239,7 @@ namespace Fompu
         {
             Instance i = instanceBox.SelectedItem as Instance;
             if (i == null) return;
-            if (MessageBox.Show("Forget \"" + i.Name + "\"?\n\nOnly FOMPU's list changes. The game folder is not touched.", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            if (Theme.Message("Forget \"" + i.Name + "\"?\n\nOnly FOMPU's list changes. The game folder is not touched.", yesNo: true) != DialogResult.Yes) return;
             settings.Instances.Remove(i);
             settings.Selected = "";
             settings.Save();
@@ -224,14 +251,14 @@ namespace Fompu
         {
             Instance src = instanceBox.SelectedItem as Instance;
             if (src == null || busy) return;
-            if (new Game(src.Folder).IsRunning()) { MessageBox.Show("Close the game first: copying a running game would copy half-written files."); return; }
+            if (new Game(src.Folder).IsRunning()) { Theme.Message("Close the game first: copying a running game would copy half-written files."); return; }
             using (var d = new FolderBrowserDialog { Description = "Make or pick a NEW, EMPTY folder for the copy of \"" + src.Name + "\"" })
             {
                 if (d.ShowDialog() != DialogResult.OK) return;
                 string dest = d.SelectedPath;
                 long size;
-                try { size = Copier.SizeOf(src.Folder); } catch (Exception e) { MessageBox.Show("Couldn't measure the folder: " + e.Message); return; }
-                if (MessageBox.Show("Copy about " + (size / (1024 * 1024)) + " MB to\n" + dest + "\n\nThe copy gets its own Mods and settings files. Your saves are kept by the game outside its folder, so all instances share them.", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                try { size = Copier.SizeOf(src.Folder); } catch (Exception e) { Theme.Message("Couldn't measure the folder: " + e.Message); return; }
+                if (Theme.Message("Copy about " + (size / (1024 * 1024)) + " MB to\n" + dest + "\n\nThe copy gets its own Mods and settings files. Your saves are kept by the game outside its folder, so all instances share them.", yesNo: true) != DialogResult.Yes) return;
                 Say("Copying " + src.Name + "...");
                 Work("Copying", delegate
                 {
@@ -255,6 +282,7 @@ namespace Fompu
                 var cancel = new Button { Text = "Cancel", Left = 317, Top = 70, Width = 75, DialogResult = DialogResult.Cancel };
                 f.Controls.AddRange(new Control[] { new Label { Text = question, Left = 12, Top = 12, AutoSize = true }, box, ok, cancel });
                 f.AcceptButton = ok; f.CancelButton = cancel;
+                Theme.Apply(f);
                 return f.ShowDialog() == DialogResult.OK ? box.Text : null;
             }
         }
@@ -338,8 +366,8 @@ namespace Fompu
             if (hub == null || Store.Find(game, hub).State != Where.NotInstalled) return;
             askedConfigsHub = true;
             if (game.IsRunning()) return;
-            if (MessageBox.Show("FOMPU works together with ModConfigs: it is the mod that holds every mod's settings, in the game and (soon) here.\n\nInstall ModConfigs now?",
-                "FOMPU", MessageBoxButtons.YesNo) == DialogResult.Yes)
+            if (Theme.Message("FOMPU works together with ModConfigs: it is the mod that holds every mod's settings, in the game and (soon) here.\n\nInstall ModConfigs now?",
+                yesNo: true) == DialogResult.Yes)
                 Do("Installing ModConfigs", hub, InstallWithRequirements);
         }
 
@@ -356,7 +384,7 @@ namespace Fompu
                     : f.State == Where.Off ? "switched OFF" + (f.SameAsList ? "" : " (differs from the list)")
                     : f.SameAsList ? "installed, up to date" : "installed, differs from the list: UPDATE";
                 var item = new ListViewItem(new[] { m.Name, m.Author, m.Version, state }) { Tag = m };
-                if (f.State == Where.On && !f.SameAsList) item.ForeColor = Purple;
+                if (f.State == Where.On && !f.SameAsList) item.ForeColor = Theme.AccentText;
                 if (f.State != Where.NotInstalled) installedCount++;
                 listView.Items.Add(item);
                 if (m.Id == keep) item.Selected = true;
@@ -395,7 +423,7 @@ namespace Fompu
             if (game == null) { gameState.Text = "no game folder"; return; }
             bool running = game.IsRunning();
             gameState.Text = running ? "Game is RUNNING: close it to change mods" : "Game is closed";
-            gameState.ForeColor = running ? Color.DarkRed : Color.DarkGreen;
+            gameState.ForeColor = running ? Theme.Bad : Theme.Good;
             UpdateButtons();
         }
 
@@ -407,7 +435,7 @@ namespace Fompu
             // The mod's file name says which game build it was made for. Warn before putting it in another build.
             string built = GameVersion.BuiltFor(m.File), have = GameVersion.Of(game.Folder);
             if (built.Length > 0 && have != "unknown" && !string.Equals(built, "FOMP" + have, StringComparison.OrdinalIgnoreCase)
-                && MessageBox.Show(m.Name + " " + m.Version + " was made for game build " + built.Substring(4) + ", but this instance is build " + have + ".\n\nIt may not work. Install anyway?", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes)
+                && Theme.Message(m.Name + " " + m.Version + " was made for game build " + built.Substring(4) + ", but this instance is build " + have + ".\n\nIt may not work. Install anyway?", yesNo: true) != DialogResult.Yes)
                 return;
             Do("Installing " + m.Name, m, InstallWithRequirements);
         }
@@ -424,7 +452,7 @@ namespace Fompu
         {
             Mod m = Selected();
             if (m == null) return;
-            if (MessageBox.Show("Remove " + m.Name + "?\n\nIts file is moved to UserData\\ModMenu\\Backups, so it can be put back.", "FOMPU", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            if (Theme.Message("Remove " + m.Name + "?\n\nIts file is moved to UserData\\ModMenu\\Backups, so it can be put back.", yesNo: true) != DialogResult.Yes) return;
             Do("Removing " + m.Name, m, delegate (Mod x, Action<string> say) { Store.Remove(game, x, say); });
         }
 
