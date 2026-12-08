@@ -151,6 +151,7 @@ $entry = [ordered]@{
     page     = $Page
     autoNews = $false
     news     = ''
+    warnings = @()
 }
 
 # ---- 4. Note what this approved file can do (before anything is written), for check-updates.ps1 ----
@@ -167,6 +168,8 @@ if ($plan) {
     foreach ($x in $plan.Ignored) { Write-Output "     NOT installed:  $x" }
 }
 else { $entry.Remove('zip') }    # a plain .dll has no install plan: leave the field out of the list
+# Why an antivirus program might warn about this file (shown in FOMPU). See Get-ModWarnings in lib\ModScan.ps1.
+$entry.warnings = @(if ($scan) { Get-ModWarnings -Footprint $scan.Footprint -Signed $scan.Signed } else { 'The file could not be inspected.' })
 
 # ---- 5. Write the list ----
 if (Test-Path $listPath) { $list = Get-Content $listPath -Raw | ConvertFrom-Json }

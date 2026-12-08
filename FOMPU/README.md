@@ -9,7 +9,7 @@ against the listed SHA-256 fingerprint, and uses the same zip rules (`ModMenu\Zi
 folder; each has its own Mods; the game keeps saves outside its folder, so instances share progress), the live list, install /
 update / switch on-off / remove / play, needed mods installed first, a one-time offer to install **ModConfigs**, a warning
 before installing a mod made for another game build, a **"⚠ Antivirus warning?" button** (hover to see why antivirus programs may warn), and
-a **dark mode** (on by default, with a switch), **Discord Rich Presence** (general text only, with an on/off switch; dormant until an Application ID is set). Not yet: the
+a **dark mode** (on by default, with a switch), a **⚠ mark on mods** an antivirus program might warn about (hover to see why), **Discord Rich Presence** (general text only, with an on/off switch; dormant until an Application ID is set). Not yet: the
 settings ("Mod configs") tab, installing MelonLoader, an icon, a version number.
 
 ### Why Windows or your antivirus may warn about FOMPU

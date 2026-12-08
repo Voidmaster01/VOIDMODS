@@ -83,11 +83,14 @@ function Get-ModScan {
     # A HashSet keeps each line only once.
     $foot = [Collections.Generic.HashSet[string]]::new()
     $blockers = [Collections.Generic.List[string]]::new()
-    $info = $null; $game = $null; $requires = @()
+    $info = $null; $game = $null; $requires = @(); $signed = $false
     $stream = [IO.File]::OpenRead($Path)
     try {
         $pe = [Reflection.PortableExecutable.PEReader]::new($stream)
         $md = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+
+        # Does the file carry a certificate signature at all? (This does not check that the signature is a good one.)
+        $signed = $pe.PEHeaders.PEHeader.CertificateTableDirectory.Size -gt 0
 
         # Code that is not pure .NET (machine code mixed in) can't be inspected this way at all.
         $cor = $pe.PEHeaders.CorHeader
@@ -198,7 +201,28 @@ function Get-ModScan {
         Requires = @($requires | Where-Object { $_ })
         Footprint = @($foot | Sort-Object)
         Blockers = @($blockers)
+        Signed = $signed
     }
+}
+
+# Turns a footprint into the short plain reasons an antivirus program might warn about the file. They go into the mod's
+# entry in the list ("warnings"), and FOMPU shows them. They say what the code CAN do, never that it is safe or harmful.
+# It only READS footprint lines: adding a new kind of line there would make the daily check hold every next update.
+function Get-ModWarnings {
+    param([string[]]$Footprint, [bool]$Signed)
+    $why = [Collections.Generic.List[string]]::new()
+    # Windows functions the mod calls directly: name the system files they live in ("native: user32.dll!X" -> "user32").
+    # -cmatch on a list keeps the matching lines; the regex captures the text between "native: " and ".dll!".
+    $native = @($Footprint -cmatch '^native: ' | ForEach-Object { ($_ -replace '^native: ([^!]+?)(\.dll)?!.*$', '$1') } | Sort-Object -Unique)
+    if ($native.Count) { $why.Add("Calls Windows directly ($($native -join ', ')).") }
+    if ($Footprint -cmatch '^call: .*(UnityWebRequest(Texture|Multimedia)?\.(Get|Post|Put|GetTexture|GetAudioClip|\.ctor)|System\.Net\.|UnityEngine\.WWW\.)') { $why.Add('Can download from or send data to the internet.') }
+    if ($Footprint -cmatch '^call: .*(LoadMelonAssembly|System\.Reflection\.Assembly\.Load|System\.Runtime\.Loader\.)') { $why.Add('Can load more program code while the game runs.') }
+    if ($Footprint -cmatch '^call: .*System\.Diagnostics\.Process\.Start') { $why.Add('Can start other programs.') }
+    if ($Footprint -cmatch '^call: Microsoft\.Win32\.') { $why.Add('Can use the Windows registry.') }
+    if ($Footprint -ccontains 'raw call (calli) used') { $why.Add('Calls code by memory address, which hides what is called.') }
+    if ($Footprint -cmatch '^call: .*System\.IO\.(File|Directory|FileSystemInfo|FileInfo|DirectoryInfo)\.Delete') { $why.Add('Can delete files.') }
+    if (-not $Signed) { $why.Add('Not code-signed: no certificate says who made it (most mods are not).') }
+    return @($why)
 }
 
 # The mod's id as a name that is safe for a file or folder on Windows (letters, digits . _ - only): "Who's There?" becomes

@@ -13,7 +13,12 @@
       "requires": [],
       "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModConfigs-Beta",
       "autoNews": true,
-      "news": "- Dependency checker: a mod that needs another one stays off until it is there, and fixes it for you\n- Features page: an ON/OFF switch for each section"
+      "news": "- Dependency checker: a mod that needs another one stays off until it is there, and fixes it for you\n- Features page: an ON/OFF switch for each section",
+      "warnings": [
+        "Can download from or send data to the internet.",
+        "Can delete files.",
+        "Not code-signed: no certificate says who made it (most mods are not)."
+      ]
     },
     {
       "id": "ModMenu",
@@ -29,7 +34,13 @@
       ],
       "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/ModMenu-Beta",
       "autoNews": true,
-      "news": "- MOD NEWS at the end of the game's WHAT'S NEW: what changed in each of your installed mods\n- The mod list is downloaded every time the game starts"
+      "news": "- MOD NEWS at the end of the game's WHAT'S NEW: what changed in each of your installed mods\n- The mod list is downloaded every time the game starts",
+      "warnings": [
+        "Can download from or send data to the internet.",
+        "Can load more program code while the game runs.",
+        "Can delete files.",
+        "Not code-signed: no certificate says who made it (most mods are not)."
+      ]
     },
     {
       "id": "Voidcons",
@@ -45,7 +56,13 @@
       ],
       "page": "https://github.com/Voidmaster01/VOIDMODS/releases/tag/Voidcons-Beta",
       "autoNews": true,
-      "news": "- Voidcons can be switched on and off in game without a restart\n- Dependency checker: gets ModConfigs for you if it is missing"
+      "news": "- Voidcons can be switched on and off in game without a restart\n- Dependency checker: gets ModConfigs for you if it is missing",
+      "warnings": [
+        "Calls Windows directly (comdlg32, gdiplus, user32).",
+        "Can download from or send data to the internet.",
+        "Can delete files.",
+        "Not code-signed: no certificate says who made it (most mods are not)."
+      ]
     }
   ]
 }

@@ -111,6 +111,8 @@ function Invoke-Check($entry, [string]$path, [string]$scanPath, $plan, [string]$
         # none, and the game says "Updated to version X." (Add-Member -Force adds the field if the entry lacks it.)
         $news = if ($entry.autoNews -eq $true) { ConvertTo-NewsText $notes -Markdown } else { '' }
         $entry | Add-Member -NotePropertyName news -NotePropertyValue $news -Force
+        # The reasons belong to the new file, so they are worked out again.
+        $entry | Add-Member -NotePropertyName warnings -NotePropertyValue @(Get-ModWarnings -Footprint $scan.Footprint -Signed $scan.Signed) -Force
         $entry.page = $url -replace '/releases/download/([^/]+)/.*$', '/releases/tag/$1'
         [IO.File]::WriteAllText($listPath, ($list | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
         Save-ModFootprint -RegistryDir $RegistryDir -Scan $scan -Id $entry.id -Sha256 $sha

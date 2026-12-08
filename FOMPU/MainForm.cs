@@ -5,7 +5,8 @@
 //           "Antivirus warning?" button (hover: why antivirus programs may warn about FOMPU; click: also how to
 //           check your copy), the selected folder, whether its game is running (nothing can be installed or changed
 //           then), and the Discord and Dark mode switches (colors: Theme.cs).
-//   Tab MODS: the approved list from GitHub with what is on this PC, and buttons INSTALL / UPDATE, SWITCH ON/OFF,
+//   Tab MODS: the approved list from GitHub with what is on this PC (a mod with a warning triangle: rest the mouse
+//           on its name to see why an antivirus program might warn about it), and buttons INSTALL / UPDATE, SWITCH ON/OFF,
 //           REMOVE and PLAY. Every change goes through Core.cs (the same rules as the in-game Mod Menu).
 //   Bottom: a plain-words log of what happened.
 //
@@ -56,8 +57,8 @@ namespace Fompu
         private readonly Button avButton = new Button { Text = "\u26A0 Antivirus warning?", AutoSize = true, Font = new Font("Segoe UI Symbol", 9.5f), Cursor = Cursors.Hand };
         private readonly ToolTip tip = new ToolTip { AutoPopDelay = 32000, InitialDelay = 150, ReshowDelay = 100, ShowAlways = true };   // ShowAlways: also while another window is in front
         private readonly Label banner = new Label { Dock = DockStyle.Top, Height = 0, ForeColor = Color.White, BackColor = Color.FromArgb(150, 60, 60), Padding = new Padding(8, 6, 8, 0) };
-        private readonly ListView listView = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false };
-        private readonly Label detail = new Label { Dock = DockStyle.Bottom, Height = 70, Padding = new Padding(6) };
+        private readonly ListView listView = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false, ShowItemToolTips = true };
+        private readonly Label detail = new Label { Dock = DockStyle.Bottom, Height = 125, Padding = new Padding(6), UseMnemonic = false };
         private readonly Button installBtn = new Button { Text = "INSTALL", Width = 120, Height = 32 };
         private readonly Button switchBtn = new Button { Text = "SWITCH OFF", Width = 120, Height = 32 };
         private readonly Button removeBtn = new Button { Text = "REMOVE", Width = 110, Height = 32 };
@@ -383,7 +384,9 @@ namespace Fompu
                 string state = f.State == Where.NotInstalled ? "not installed"
                     : f.State == Where.Off ? "switched OFF" + (f.SameAsList ? "" : " (differs from the list)")
                     : f.SameAsList ? "installed, up to date" : "installed, differs from the list: UPDATE";
-                var item = new ListViewItem(new[] { m.Name, m.Author, m.Version, state }) { Tag = m };
+                var item = new ListViewItem(new[] { (m.Warnings.Length > 0 ? "\u26A0 " : "") + m.Name, m.Author, m.Version, state }) { Tag = m };
+                // ToolTipText = the box that pops up when the mouse rests on the row (ShowItemToolTips switches it on).
+                if (m.Warnings.Length > 0) item.ToolTipText = "Why antivirus may warn about " + m.Name + ":\r\n- " + string.Join("\r\n- ", m.Warnings);
                 if (f.State == Where.On && !f.SameAsList) item.ForeColor = Theme.AccentText;
                 if (f.State != Where.NotInstalled) installedCount++;
                 listView.Items.Add(item);
@@ -399,6 +402,8 @@ namespace Fompu
         {
             Mod m = Selected();
             detail.Text = m == null ? "" : m.Name + " " + m.Version + " by " + m.Author + "\n" + m.About + (m.Requires.Length > 0 ? "\nNeeds: " + string.Join(", ", m.Requires) : "") + (m.Zip != null ? "\n(comes as a zip: also installs " + m.Zip.Extras.Count + " extra file(s))" : "");
+            // The same reasons as on hover, so they can also be read after a click.
+            if (m != null && m.Warnings.Length > 0) detail.Text += "\n\u26A0 Why antivirus may warn: " + string.Join(" ", m.Warnings);
             UpdateButtons();
         }
 

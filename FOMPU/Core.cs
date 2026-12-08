@@ -50,6 +50,7 @@ namespace Fompu
         public string Id, Name, Author, Version, About, File, Url, Sha256, Page, News;
         public ModMenu.ZipPlan Zip;                 // only for a .zip release (see ZipInstall.cs)
         public string[] Requires = new string[0];   // ids of mods it needs
+        public string[] Warnings = new string[0];   // why an antivirus program might warn about it (from the list)
         // The mod DLL's file name in Mods: the file itself, or the plan's name for a zip.
         public string InstallName { get { return Zip != null ? Zip.DllTo : File; } }
         // The fingerprint of the DLL as it sits in Mods (for a zip: the DLL inside, not the zip).
@@ -140,6 +141,21 @@ namespace Fompu
                 var r = new List<string>();
                 foreach (object x in (IEnumerable)req) if (x is string) r.Add((string)x);
                 m.Requires = r.ToArray();
+            }
+            // "warnings": short sentences written by the list tools. The list comes from the internet, so it is limited
+            // here: at most 8 lines of 200 characters each, with no control characters.
+            object warn;
+            if (e.TryGetValue("warnings", out warn) && warn is IEnumerable && !(warn is string))
+            {
+                var w = new List<string>();
+                foreach (object x in (IEnumerable)warn)
+                {
+                    if (w.Count >= 8) break;
+                    string line = Regex.Replace(x as string ?? "", @"\p{C}+", " ").Trim();   // \p{C} = invisible "control" characters
+                    if (line.Length > 200) line = line.Substring(0, 200) + "...";
+                    if (line.Length > 0) w.Add(line);
+                }
+                m.Warnings = w.ToArray();
             }
             object z;
             if (e.TryGetValue("zip", out z) && z is Dictionary<string, object>)
