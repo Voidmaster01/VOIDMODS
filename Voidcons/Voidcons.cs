@@ -27,8 +27,8 @@
 //   Voidcons too, and only players with Voidcons see them. Players without it see the normal game.
 //
 // HOW IT WORKS (the big picture)
-//   The game already has a backer-icon system: LobbyUI.backerIcons maps a player NAME to a picture, and
-//   CharacterSelectPlayer.HandleIcon shows that picture next to the player. Voidcons reuses that spot:
+//   The game already has a backer-icon system: it knows which player NAMES are backers (LobbyUI.IsABacker), and
+//   CharacterSelectPlayer.HandleIcon shows a backer's picture next to the player. Voidcons reuses that spot:
 //     1. Your game reads UserData\Voidcons\icon.png when the mod loads.
 //     2. When you are in a lobby, it sends "HELLO" and your icon's FINGERPRINT (16 bytes) to the host, using
 //        Unity Netcode's "named messages" (the game's own network connection, message name "Voidcons.v3").
@@ -975,7 +975,7 @@ namespace Voidcons
         }
 
         // Writes an error to the log only the first time, so a repeating problem can't flood the log.
-        private static void LogOnce(string message)
+        internal static void LogOnce(string message)
         {
             if (loggedMessageError)
                 return;
@@ -1101,11 +1101,21 @@ namespace Voidcons
                 return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(text)));
         }
 
-        // True when the game's own backer list (LobbyUI.backerIcons) has a picture for this name.
+        // The lobby screen object, remembered after the first search (searching the whole scene is slow).
+        private static LobbyUI lobby;
+
+        // True when the game itself counts this name as a backer. Since FNAF Online 0.9.72 that question is a method
+        // on the lobby screen (LobbyUI.IsABacker); older builds had a public name-to-picture list instead.
+        // Unity's "== null" is also true for an object that was destroyed (the player left that lobby), so then the
+        // new lobby screen is searched again.
         public static bool IsBackerName(string name)
         {
-            var backers = LobbyUI.backerIcons;
-            return backers != null && backers.ContainsKey(name);
+            if (lobby == null)
+            {
+                UnityEngine.Object found = UnityEngine.Object.FindObjectOfType(Il2CppType.Of<LobbyUI>());
+                lobby = found == null ? null : found.TryCast<LobbyUI>();
+            }
+            return lobby != null && lobby.IsABacker(name);
         }
 
         // True when this player is the one first seen with this backer name. The first sighting is saved.
@@ -1159,7 +1169,8 @@ namespace Voidcons
         private static void Postfix(CharacterSelectPlayer __instance)
         {
             try { VoidconsMod.ApplyToSlot(__instance); }
-            catch (Exception) { } // never break the game's own screen because of an icon
+            // Never break the game's own screen because of an icon, but say so once in the log.
+            catch (Exception e) { VoidconsMod.LogOnce("Couldn't apply an icon: " + e.Message); }
         }
     }
 
@@ -1169,7 +1180,7 @@ namespace Voidcons
         private static void Postfix(CharacterSelectPlayer __instance)
         {
             try { VoidconsMod.ApplyToSlot(__instance); }
-            catch (Exception) { }
+            catch (Exception e) { VoidconsMod.LogOnce("Couldn't apply an icon: " + e.Message); }
         }
     }
 }
