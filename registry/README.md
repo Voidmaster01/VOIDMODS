@@ -92,7 +92,7 @@ is dealt with. A new mod is never added this way: only new versions of mods alre
 | `page` | A web page about the mod. |
 | `news` | What is new in the listed version. Shown at the end of the game's WHAT'S NEW screen, for installed mods only. Empty = "Updated to version X." |
 | `autoNews` | `true` = copy `news` from the GitHub release notes whenever a new version is listed (set with `add-mod.ps1 -AutoNews`). |
-| `defenderBlocks` | `true` = Windows Defender tries to block this download: FOMPU marks the mod with a warning triangle. Set by hand (`add-mod.ps1 -DefenderBlocks`, off with `-DefenderAllows`); the daily check keeps it as it is. |
+| `defenderBlocks` | `true` = Windows Defender tries to block this download: FOMPU marks the mod with a warning triangle. Switched on by `add-mod.ps1` when this PC's Defender blocks the download (`tools/test-defender.ps1`), or by hand (`-DefenderBlocks`, off with `-DefenderAllows`); the daily check keeps it as it is. |
 | `warnings` | Why an antivirus program might warn about the file, as short sentences. Written by `add-mod.ps1` and the daily check from the file's footprint (`Get-ModWarnings` in `tools/lib/ModScan.ps1`). FOMPU shows them only for a mod with `defenderBlocks`. It says what the code can do, not that it is safe or harmful. |
 
 ### Mod news

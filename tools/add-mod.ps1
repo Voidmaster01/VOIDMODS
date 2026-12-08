@@ -21,7 +21,9 @@
                mods whose notes you trust: nobody reads them before players see them.
     -NoAutoNews  turn that off again.
     -DefenderBlocks    Windows Defender tries to block this download: FOMPU marks the mod with a warning triangle.
-               It stays on for later versions until you turn it off. No tool can predict this, so it is set by hand.
+               It stays on for later versions until you turn it off. This tool also tests the download with this PC's Defender
+               (tools\test-defender.ps1): a block switches the mark on. A pass never switches it off, because another PC may
+               still block the file.
     -DefenderAllows    turn that mark off again.
     -Name -Version -Author -Id -Requires   normally read from the DLL itself; give them only to override.
 
@@ -34,7 +36,8 @@
        read it), and makes the install plan; files it won't install are listed as "ignored".
     3. Reads the mod's [MelonInfo] (id, version, author) and [MelonAdditionalDependencies] (what it needs) from the
        DLL's metadata with System.Reflection.Metadata, the .NET library for reading compiled code without loading it.
-    4. Writes the entry into registry\mods.json (replacing an older entry with the same id) and shows it.
+    4. On Windows, downloads the file once more with tools\test-defender.ps1 to see what Defender does (about a minute).
+    5. Writes the entry into registry\mods.json (replacing an older entry with the same id) and shows it.
 #>
 param(
     [Parameter(Mandatory)][string]$Url,
@@ -190,6 +193,14 @@ if ($old.Count) {
 
 # The Defender mark stays as it was unless -DefenderBlocks / -DefenderAllows says otherwise.
 $entry.defenderBlocks = [bool]($DefenderBlocks -or ($old.Count -and $old[0].defenderBlocks -and -not $DefenderAllows))
+# Try the download against this PC's Windows Defender. It runs as its own PowerShell, so its "exit" can't end this
+# script. Only a block changes anything ($IsWindows is a built-in true/false of PowerShell 7).
+if ($IsWindows) {
+    Write-Output 'Testing the download with Windows Defender (about a minute)...'
+    $test = @(& pwsh -NoProfile -File (Join-Path $PSScriptRoot 'test-defender.ps1') -Url $Url)
+    $test | Write-Output
+    if ($test -contains 'RESULT: BLOCKED' -and -not $DefenderAllows) { $entry.defenderBlocks = $true }
+}
 
 # The news switch stays as it was unless -AutoNews / -NoAutoNews says otherwise.
 . (Join-Path $PSScriptRoot 'lib/ModNews.ps1')
