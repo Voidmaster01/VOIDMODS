@@ -20,6 +20,9 @@
     -AutoNews  from now on copy this mod's news from its GitHub release notes (also by the daily check). Only for
                mods whose notes you trust: nobody reads them before players see them.
     -NoAutoNews  turn that off again.
+    -DefenderBlocks    Windows Defender tries to block this download: FOMPU marks the mod with a warning triangle.
+               It stays on for later versions until you turn it off. No tool can predict this, so it is set by hand.
+    -DefenderAllows    turn that mark off again.
     -Name -Version -Author -Id -Requires   normally read from the DLL itself; give them only to override.
 
   WHAT IT NEEDS
@@ -44,7 +47,9 @@ param(
     [string[]]$Requires = $null,
     [string]$News = '',
     [switch]$AutoNews,
-    [switch]$NoAutoNews
+    [switch]$NoAutoNews,
+    [switch]$DefenderBlocks,
+    [switch]$DefenderAllows
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot          # the repo folder is one level above tools\
@@ -152,6 +157,7 @@ $entry = [ordered]@{
     autoNews = $false
     news     = ''
     warnings = @()
+    defenderBlocks = $false
 }
 
 # ---- 4. Note what this approved file can do (before anything is written), for check-updates.ps1 ----
@@ -181,6 +187,9 @@ if ($old.Count) {
     if (-not $About) { $entry.about = $old[0].about }
     if (-not $Page) { $entry.page = $old[0].page }
 }
+
+# The Defender mark stays as it was unless -DefenderBlocks / -DefenderAllows says otherwise.
+$entry.defenderBlocks = [bool]($DefenderBlocks -or ($old.Count -and $old[0].defenderBlocks -and -not $DefenderAllows))
 
 # The news switch stays as it was unless -AutoNews / -NoAutoNews says otherwise.
 . (Join-Path $PSScriptRoot 'lib/ModNews.ps1')

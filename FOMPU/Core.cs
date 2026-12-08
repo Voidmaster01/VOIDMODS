@@ -51,6 +51,7 @@ namespace Fompu
         public ModMenu.ZipPlan Zip;                 // only for a .zip release (see ZipInstall.cs)
         public string[] Requires = new string[0];   // ids of mods it needs
         public string[] Warnings = new string[0];   // why an antivirus program might warn about it (from the list)
+        public bool DefenderBlocks;                 // Windows Defender has blocked its download (set by hand in the list)
         // The mod DLL's file name in Mods: the file itself, or the plan's name for a zip.
         public string InstallName { get { return Zip != null ? Zip.DllTo : File; } }
         // The fingerprint of the DLL as it sits in Mods (for a zip: the DLL inside, not the zip).
@@ -134,6 +135,8 @@ namespace Fompu
                 About = Text(e, "about"), File = Text(e, "file"), Url = Text(e, "url"), Page = Text(e, "page"),
                 Sha256 = (Text(e, "sha256") ?? "").ToLowerInvariant(), News = Text(e, "news") ?? ""
             };
+            object blocks;
+            m.DefenderBlocks = e.TryGetValue("defenderBlocks", out blocks) && blocks is bool && (bool)blocks;
             if (string.IsNullOrEmpty(m.Name)) m.Name = m.Id;
             object req;
             if (e.TryGetValue("requires", out req) && req is IEnumerable && !(req is string))

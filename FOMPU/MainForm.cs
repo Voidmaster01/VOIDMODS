@@ -5,8 +5,8 @@
 //           "Antivirus warning?" button (hover: why antivirus programs may warn about FOMPU; click: also how to
 //           check your copy), the selected folder, whether its game is running (nothing can be installed or changed
 //           then), and the Discord and Dark mode switches (colors: Theme.cs).
-//   Tab MODS: the approved list from GitHub with what is on this PC (a mod with a warning triangle: rest the mouse
-//           on its name to see why an antivirus program might warn about it), and buttons INSTALL / UPDATE, SWITCH ON/OFF,
+//   Tab MODS: the approved list from GitHub with what is on this PC (a mod with a warning triangle is one Windows
+//           Defender has blocked: rest the mouse on its name to see why), and buttons INSTALL / UPDATE, SWITCH ON/OFF,
 //           REMOVE and PLAY. Every change goes through Core.cs (the same rules as the in-game Mod Menu).
 //   Bottom: a plain-words log of what happened.
 //
@@ -384,9 +384,9 @@ namespace Fompu
                 string state = f.State == Where.NotInstalled ? "not installed"
                     : f.State == Where.Off ? "switched OFF" + (f.SameAsList ? "" : " (differs from the list)")
                     : f.SameAsList ? "installed, up to date" : "installed, differs from the list: UPDATE";
-                var item = new ListViewItem(new[] { (m.Warnings.Length > 0 ? "\u26A0 " : "") + m.Name, m.Author, m.Version, state }) { Tag = m };
+                var item = new ListViewItem(new[] { (m.DefenderBlocks ? "\u26A0 " : "") + m.Name, m.Author, m.Version, state }) { Tag = m };
                 // ToolTipText = the box that pops up when the mouse rests on the row (ShowItemToolTips switches it on).
-                if (m.Warnings.Length > 0) item.ToolTipText = "Why antivirus may warn about " + m.Name + ":\r\n- " + string.Join("\r\n- ", m.Warnings);
+                if (m.DefenderBlocks) item.ToolTipText = "Windows Defender may block downloading " + m.Name + "." + (m.Warnings.Length > 0 ? "\r\nWhat antivirus programs can react to in it:\r\n- " + string.Join("\r\n- ", m.Warnings) : "");
                 if (f.State == Where.On && !f.SameAsList) item.ForeColor = Theme.AccentText;
                 if (f.State != Where.NotInstalled) installedCount++;
                 listView.Items.Add(item);
@@ -403,7 +403,7 @@ namespace Fompu
             Mod m = Selected();
             detail.Text = m == null ? "" : m.Name + " " + m.Version + " by " + m.Author + "\n" + m.About + (m.Requires.Length > 0 ? "\nNeeds: " + string.Join(", ", m.Requires) : "") + (m.Zip != null ? "\n(comes as a zip: also installs " + m.Zip.Extras.Count + " extra file(s))" : "");
             // The same reasons as on hover, so they can also be read after a click.
-            if (m != null && m.Warnings.Length > 0) detail.Text += "\n\u26A0 Why antivirus may warn: " + string.Join(" ", m.Warnings);
+            if (m != null && m.DefenderBlocks) detail.Text += "\n\u26A0 Windows Defender may block this download. " + string.Join(" ", m.Warnings);
             UpdateButtons();
         }
 

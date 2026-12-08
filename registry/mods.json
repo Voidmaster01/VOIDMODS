@@ -44,6 +44,7 @@
     },
     {
       "id": "Voidcons",
+      "defenderBlocks": true,
       "name": "Voidcons",
       "author": "Voidmaster01",
       "version": "1.2.0",

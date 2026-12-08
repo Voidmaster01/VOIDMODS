@@ -206,7 +206,7 @@ function Get-ModScan {
 }
 
 # Turns a footprint into the short plain reasons an antivirus program might warn about the file. They go into the mod's
-# entry in the list ("warnings"), and FOMPU shows them. They say what the code CAN do, never that it is safe or harmful.
+# entry in the list ("warnings"). FOMPU shows them for mods marked "defenderBlocks" (set by hand). They say what the code CAN do, never that it is safe or harmful.
 # It only READS footprint lines: adding a new kind of line there would make the daily check hold every next update.
 function Get-ModWarnings {
     param([string[]]$Footprint, [bool]$Signed)
