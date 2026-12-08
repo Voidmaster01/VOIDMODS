@@ -1,9 +1,10 @@
 // MainForm.cs - part of FOMPU: the window.
 //
 // WHAT IT SHOWS
-//   Top:    the INSTANCE drop-down (saved game folders, see Instances.cs) with ADD / RENAME / FORGET / COPY, the "i"
-//           button that explains why antivirus programs may warn about FOMPU, the selected folder, whether its game
-//           is running (nothing can be installed or changed then), and the Discord switch.
+//   Top:    the INSTANCE drop-down (saved game folders, see Instances.cs) with ADD / RENAME / FORGET / COPY, the
+//           "Antivirus warning?" button (hover: why antivirus programs may warn about FOMPU; click: also how to
+//           check your copy), the selected folder, whether its game is running (nothing can be installed or changed
+//           then), and the Discord switch.
 //   Tab MODS: the approved list from GitHub with what is on this PC, and buttons INSTALL / UPDATE, SWITCH ON/OFF,
 //           REMOVE and PLAY. Every change goes through Core.cs (the same rules as the in-game Mod Menu).
 //   Bottom: a plain-words log of what happened.
@@ -50,7 +51,9 @@ namespace Fompu
         private readonly Label gamePath = new Label { AutoSize = false, Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Color.DimGray, Padding = new Padding(0, 4, 0, 0) };
         private readonly Label gameState = new Label { AutoSize = true, Padding = new Padding(8, 4, 0, 0) };
         private readonly CheckBox discordBox = new CheckBox { Text = "Show on Discord", AutoSize = true, Checked = true };
-        private readonly Label infoIcon = new Label { Text = "\u24D8", AutoSize = true, Font = new Font("Segoe UI Symbol", 14f), ForeColor = Color.FromArgb(150, 90, 230), Cursor = Cursors.Hand, Padding = new Padding(4, 0, 0, 0) };
+        // "\u26A0" is how C# writes the warning-triangle symbol using only plain keyboard characters. The font is
+        // "Segoe UI Symbol" because it has that triangle as well as normal letters.
+        private readonly Button avButton = new Button { Text = "\u26A0 Antivirus warning?", AutoSize = true, Font = new Font("Segoe UI Symbol", 9.5f), Cursor = Cursors.Hand };
         private readonly ToolTip tip = new ToolTip { AutoPopDelay = 32000, InitialDelay = 150, ReshowDelay = 100, ShowAlways = true };   // ShowAlways: also while another window is in front
         private readonly Label banner = new Label { Dock = DockStyle.Top, Height = 0, ForeColor = Color.White, BackColor = Color.FromArgb(150, 60, 60), Padding = new Padding(8, 6, 8, 0) };
         private readonly ListView listView = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false };
@@ -87,16 +90,17 @@ namespace Fompu
             forget.Click += delegate { OnForgetInstance(); };
             copy.Click += delegate { OnCopyInstance(); };
             top.Controls.Add(add, 2, 0); top.Controls.Add(rename, 3, 0); top.Controls.Add(forget, 4, 0); top.Controls.Add(copy, 5, 0);
-            top.Controls.Add(infoIcon, 6, 0);
+            top.Controls.Add(avButton, 6, 0);
             top.Controls.Add(gamePath, 1, 1);
             top.Controls.Add(gameState, 2, 1); top.SetColumnSpan(gameState, 4);
             top.Controls.Add(discordBox, 6, 1);
             instanceBox.SelectedIndexChanged += delegate { if (!loadingInstances) SelectInstance(instanceBox.SelectedItem as Instance); };
             discordBox.CheckedChanged += delegate { if (settings != null) { settings.DiscordOn = discordBox.Checked; settings.Save(); } UpdatePresence(); };
-            // The antivirus button: the text shows when the mouse rests on it and also opens on a click (a tooltip
-            // disappears after about 30 seconds; the window stays).
-            tip.SetToolTip(infoIcon, AntivirusText());
-            infoIcon.Click += delegate { MessageBox.Show(AntivirusText(), "Why might my antivirus warn about FOMPU?"); };
+            // The antivirus button. Resting the mouse on it shows the short WHY (a "tooltip", the little box that pops
+            // up). Clicking it opens a window with the why AND how to check your copy: that is too long for a tooltip,
+            // and a tooltip disappears after about 30 seconds while the window stays.
+            tip.SetToolTip(avButton, AntivirusWhy() + "\r\n\r\nClick to see how to check your copy.");
+            avButton.Click += delegate { MessageBox.Show(AntivirusText(), "Why might my antivirus warn about FOMPU?"); };
 
             // ---- the MODS tab ----
             listView.Columns.Add("Mod", 190);
@@ -255,7 +259,24 @@ namespace Fompu
             }
         }
 
-        // The text of the antivirus "i" button. It says WHY a warning can appear; it does not claim FOMPU is safe.
+        // WHY a warning can appear: shown on hover, and also the first part of the click window. It does not claim
+        // FOMPU is safe. The lines are broken by hand ("\r\n" = new line) so the hover box stays narrow.
+        private static string AntivirusWhy()
+        {
+            return "Why Windows or your antivirus may warn about FOMPU\r\n\r\n" +
+                "- It is not code-signed. Signing costs money, so Windows can't tell\r\n" +
+                "  who made it (SmartScreen says \"Unknown publisher\").\r\n" +
+                "- It is new and little-used, and antivirus programs are suspicious\r\n" +
+                "  of such programs until many people have run them.\r\n" +
+                "- It does things malware also does: it downloads files from the\r\n" +
+                "  internet, moves files in a game folder, and starts another\r\n" +
+                "  program (the game).\r\n\r\n" +
+                "A warning doesn't prove FOMPU is harmful, and no warning wouldn't\r\n" +
+                "prove it is safe. Please don't switch your antivirus off.";
+        }
+
+        // The click window: the WHY above, then how to check your own copy (with this file's SHA-256 "fingerprint",
+        // a long number that changes if even one byte of the file changes).
         private static string AntivirusText()
         {
             string fingerprint = "(unavailable)";
@@ -265,11 +286,7 @@ namespace Fompu
                     fingerprint = BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(System.Reflection.Assembly.GetExecutingAssembly().Location))).Replace("-", "").ToLowerInvariant();
             }
             catch { }
-            return "Why Windows or your antivirus may warn about FOMPU\r\n\r\n" +
-                "- It is not code-signed. Signing costs money, so Windows can't tell who made it (SmartScreen says \"Unknown publisher\").\r\n" +
-                "- It is a new, little-used program, and antivirus programs are suspicious of those until many people have run them.\r\n" +
-                "- It does things malware also does: it downloads files from the internet, moves files in a game folder, and starts another program (the game).\r\n\r\n" +
-                "A warning doesn't prove FOMPU is harmful, and no warning wouldn't prove it is safe. Please don't switch your antivirus off.\r\n\r\n" +
+            return AntivirusWhy() + "\r\n\r\n" +
                 "How to check your copy:\r\n" +
                 "- This copy's SHA-256 fingerprint is:\r\n  " + fingerprint + "\r\n  Compare it with the one on FOMPU's release page on GitHub (Voidmaster01/VOIDMODS).\r\n" +
                 "- The source code is public in that repository (the FOMPU folder), so you can read it or build it yourself.\r\n" +
