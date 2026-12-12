@@ -55,8 +55,15 @@ function Get-Releases([string]$repo) {
     return @(Invoke-RestMethod "https://api.github.com/repos/$repo/releases?per_page=50" -Headers $headers | ForEach-Object { $_ })
 }
 
-# "FOMP0.9.71-test2" out of "Mod-1.2.0-FOMP0.9.71-test2.dll", or '' when the name says nothing about the game build.
-function Get-GameBuild([string]$file) { return [regex]::Match($file, 'FOMP[0-9A-Za-z.\-]+?(?=\.(dll|zip)$)').Value }
+# The game build in a file name, always written "FOMP<game>" so old and new names compare equal:
+# "FOMP0.9.71-test2" out of "Mod-1.2.0-FOMP0.9.71-test2.dll" (old style) AND out of "Mod-1.2.0-0.9.71-test2.dll" (new style,
+# void 2026-12-12); '' when the name says nothing about the game build (e.g. "WhosThere.zip").
+# Regex: -\d+(\.\d+)+ = the mod version, then "-", an optional FOMP, then the game version (2 or 3 numbers, maybe -test2)
+# captured as group 1, and (?=\.(dll|zip)$) = it must be the end of the name (a look-ahead: checked, not consumed).
+function Get-GameBuild([string]$file) {
+    $m = [regex]::Match($file, '-\d+(?:\.\d+)+-(?:FOMP)?(\d+\.\d+(?:\.\d+)?(?:-test\d*)?)(?=\.(?:dll|zip)$)')
+    if ($m.Success) { return 'FOMP' + $m.Groups[1].Value } else { return '' }
+}
 
 # Version text -> [version] object that can be compared; $null when it isn't a plain number version.
 function ConvertTo-Ver([string]$s) {

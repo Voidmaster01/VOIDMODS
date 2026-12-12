@@ -3,8 +3,8 @@
 
   HOW TO RUN (PowerShell 7, game closed):
     pwsh -NoProfile -File build.ps1 -Mod Voidcons              builds Voidcons\*.cs into <game>\Mods\, named
-                                                               Voidcons-<version>-FOMP<game version>.dll
-                                                               (e.g. Voidcons-1.1.0-FOMP0.9.71-test2.dll)
+                                                               Voidcons-<mod version>-<game version>.dll
+                                                               (e.g. Voidcons-1.2.1-0.9.73.dll)
     pwsh -NoProfile -File build.ps1 -Mod ModConfigs -Out x.dll  builds somewhere else (a test build)
     pwsh -NoProfile -File build-all.ps1                         builds every mod, in the right order
 
@@ -41,9 +41,9 @@ if (-not $Game -or -not (Test-Path "$Game\MelonLoader\Il2CppAssemblies")) {
 $modDir = Join-Path $PSScriptRoot $Mod
 if (-not (Test-Path $modDir)) { Write-Output "No folder '$Mod' in the repo."; exit 1 }
 
-# ---- The DLL's name: <Mod>-<mod version>-FOMP<game version>.dll (Voidmaster01, 2026-11-28) ----
-# Example: ModConfigs-1.1.0-FOMP0.9.71-test2.dll. That way anyone can see which mod version a file is and which game
-# build it was made for.
+# ---- The DLL's name: <Mod>-<mod version>-<game version>.dll (Voidmaster01, 2026-11-28; "FOMP" prefix dropped 2026-12-12) ----
+# Example: Voidcons-1.2.1-0.9.73.dll. That way anyone can see which mod version a file is and which game build it was
+# made for. (Files made before 2026-12-12 still say "-FOMP0.9.71-test2" and keep working everywhere.)
 # The mod version is the 3rd text in the mod's [assembly: MelonInfo(typeof(...), "Name", "1.1.0", "Author")] line.
 # Regex: MelonInfo\( = the text "MelonInfo(", [^"]*"[^"]*" skips up to and over the name, then ("([^"]+)") captures
 # the next quoted text (the version) as group 1.
@@ -67,11 +67,11 @@ function Get-GameTag([string]$gameDir) {
     if ($m.Value -match '\(test') { $tag += '-test' + $m.Groups[2].Value } # "(test 2)" -> -test2, "(test)" -> -test
     return $tag
 }
-$fileName = "$Mod-$version-FOMP$(Get-GameTag $Game).dll"
+$fileName = "$Mod-$version-$(Get-GameTag $Game).dll"
 $intoMods = -not $Out          # building straight into the game's Mods folder (not a test build elsewhere)
 if ($intoMods) { $Out = "$Game\Mods\$fileName" }
 
-# The installed ModConfigs, whatever its name: "ModConfigs.dll" (old style) or "ModConfigs-<version>-FOMP....dll".
+# The installed ModConfigs, whatever its name: "ModConfigs.dll" (old style) or "ModConfigs-<version>-<game version>.dll" (older ones: "...-FOMP<game version>.dll").
 # Regex: ^ModConfigs = starts with it, (-\d[^\\]*)? = optionally "-" + a version and the rest, \.dll$ = ends in .dll.
 function Get-ModFiles([string]$dir, [string]$name) {
     Get-ChildItem "$dir\$name*.dll" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^$([regex]::Escape($name))(-\d[^\\]*)?\.dll$" }

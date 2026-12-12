@@ -161,10 +161,15 @@ namespace Fompu
             catch { return "unknown"; }
         }
 
-        // The game build a listed file was made for: "FOMP0.9.71-test2" out of "Mod-1.2.0-FOMP0.9.71-test2.dll", or "".
+        // The game build a listed file was made for, always written "FOMP<game>" so old and new names compare equal:
+        // "FOMP0.9.71-test2" out of "Mod-1.2.0-FOMP0.9.71-test2.dll" (old style) and out of "Mod-1.2.0-0.9.71-test2.dll"
+        // (new style since 2026-12-12), or "" when the name says nothing about the game build.
+        // Regex: -\d+(\.\d+)+ = the mod version, "-", an optional FOMP, the game version as group 1, and (?=...) = a look-ahead:
+        // the name must end in .dll or .zip right after it (checked, not consumed).
         public static string BuiltFor(string fileName)
         {
-            return Regex.Match(fileName ?? "", @"FOMP[0-9A-Za-z.\-]+?(?=\.(dll|zip)$)").Value;
+            Match m = Regex.Match(fileName ?? "", @"-\d+(?:\.\d+)+-(?:FOMP)?(\d+\.\d+(?:\.\d+)?(?:-test\d*)?)(?=\.(?:dll|zip)$)");
+            return m.Success ? "FOMP" + m.Groups[1].Value : "";
         }
     }
 }
