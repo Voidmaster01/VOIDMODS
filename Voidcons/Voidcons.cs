@@ -1106,6 +1106,8 @@ namespace Voidcons
 
         // True when the game itself counts this name as a backer. Since FNAF Online 0.9.72 that question is a method
         // on the lobby screen (LobbyUI.IsABacker); older builds had a public name-to-picture list instead.
+        // Since 0.9.73 the method also hands back the backer's picture through a second "out" value (IsABacker(name, out icon)).
+        // We only want the yes/no answer, so "out _" (a discard: "throw this value away") ignores the picture.
         // Unity's "== null" is also true for an object that was destroyed (the player left that lobby), so then the
         // new lobby screen is searched again.
         public static bool IsBackerName(string name)
@@ -1115,7 +1117,7 @@ namespace Voidcons
                 UnityEngine.Object found = UnityEngine.Object.FindObjectOfType(Il2CppType.Of<LobbyUI>());
                 lobby = found == null ? null : found.TryCast<LobbyUI>();
             }
-            return lobby != null && lobby.IsABacker(name);
+            return lobby != null && lobby.IsABacker(name, out _);
         }
 
         // True when this player is the one first seen with this backer name. The first sighting is saved.
